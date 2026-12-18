@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+mlruns/
+data/raw/*
+data/processed/*
+!data/**/.gitkeep
+models/*.joblib
+traces/*.jsonl

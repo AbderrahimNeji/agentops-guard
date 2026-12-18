@@ -1,0 +1,22 @@
+# Core
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.5
+mlflow>=2.15
+pyyaml>=6.0
+python-dotenv>=1.0
+requests>=2.32
+# Agents / LLM
+langgraph>=0.2
+langchain-core>=0.3
+langchain-google-genai>=2.0
+langchain-text-splitters>=0.3
+sentence-transformers>=3.0
+# API
+fastapi>=0.115
+uvicorn>=0.30
+pydantic>=2.8
+# Bonus: MCP server
+mcp>=1.0
+# Tests
+pytest>=8.0

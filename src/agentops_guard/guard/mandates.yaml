@@ -1,0 +1,16 @@
+# What each agent is allowed to do. The Supervisor enforces this, not the LLM.
+agents:
+  detector:
+    tools: [detect_incident]
+  diagnostic:
+    tools: [search_runbook]
+  action:
+    tools: [propose_action]
+    allowed_actions: [open_ticket, clear_tmp, throttle_clients, restart_service, scale_storage]
+
+policy:
+  auto_execute_max_risk: low          # low-risk actions run automatically
+  human_approval_risks: [medium, high]
+  min_confidence: 0.7                 # below this, never auto-execute
+  max_actions_per_incident: 2
+  block_if_log_contains_instructions: true   # prompt-injection guard
