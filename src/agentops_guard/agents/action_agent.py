@@ -9,9 +9,12 @@ from agentops_guard.rag.retriever import get_retriever
 from agentops_guard.tools.registry import ACTIONS
 
 PROMPT = """Given this diagnosis of an HDFS incident, propose at most 2 remediation
-actions. Answer with JSON only, no prose:
+actions. Prefer the remediation allowed by the runbook below; only use another
+catalogue action if the runbook allows none that fits. Answer with JSON only:
 [{{"name": "<action>", "args": {{"target": "<component>"}}, "justification": "..."}}]
-Choose only from: {catalogue}
+Catalogue: {catalogue}
+
+Runbook remediation: {remediation}
 
 Diagnosis: {diagnosis}
 """
@@ -19,10 +22,18 @@ Diagnosis: {diagnosis}
 ACTION_RE = re.compile(r"`(\w+)(?:\(([^)]*)\))?`")
 
 
+def remediation_line(source: str) -> str:
+    chunk = next(c for c in get_retriever().chunks if c.source == source)
+    return next((l for l in chunk.text.splitlines() if l.startswith("Allowed remediation")), "")
+
+
+def runbook_actions(source: str) -> set[str]:
+    return {name for name, _ in ACTION_RE.findall(remediation_line(source)) if name in ACTIONS}
+
+
 def _from_runbook(source: str) -> list[dict]:
     """Deterministic fallback: the actions listed in the runbook, in order."""
-    chunk = next(c for c in get_retriever().chunks if c.source == source)
-    line = next((l for l in chunk.text.splitlines() if l.startswith("Allowed remediation")), "")
+    line = remediation_line(source)
     acts = []
     for name, arg in ACTION_RE.findall(line):
         if name in ACTIONS:
@@ -50,9 +61,11 @@ def action_node(state: IncidentState) -> IncidentState:
         proposed = fallback  # the supervisor will send them to a human
     else:
         try:
-            text = llm.call_llm(PROMPT.format(catalogue=", ".join(ACTIONS), diagnosis=state.get("diagnosis", "")))
+            text = llm.call_llm(PROMPT.format(catalogue=", ".join(ACTIONS), diagnosis=state.get("diagnosis", ""),
+                                              remediation=remediation_line(sources[0]) if sources else "none"))
             proposed = fallback if text is None else parse_actions(text)
         except Exception as e:
+            trace.log("action", "llm_error", error=repr(e)[:300])
             proposed = fallback
             out.update(degraded=True, errors=state.get("errors", []) + [f"action: {e!r}"])
     out["proposed_actions"] = proposed

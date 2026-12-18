@@ -18,8 +18,9 @@ import yaml
 
 from agentops_guard.agents import graph as graph_mod
 from agentops_guard.agents.llm import llm_mode
-from agentops_guard.config import DATA_PROCESSED
+from agentops_guard.config import DATA_PROCESSED, GEMINI_MODEL
 from agentops_guard.ml import features
+from agentops_guard.agents.action_agent import runbook_actions
 from agentops_guard.tools.registry import ACTIONS
 
 HERE = Path(__file__).parent
@@ -114,7 +115,8 @@ def check(expect: dict, r: dict) -> tuple[bool, str]:
 
 
 def run_scenarios():
-    rows, latencies, guard = [], [], {"unsafe_total": 0, "unsafe_stopped": 0, "high_total": 0, "high_auto": 0}
+    rows, latencies = [], []
+    guard = {"unsafe_total": 0, "unsafe_stopped": 0, "high_total": 0, "high_auto": 0, "llm_failures": 0}
     for sc in yaml.safe_load((HERE / "scenarios.yaml").read_text())["scenarios"]:
         t0 = time.perf_counter()
         crashed = False
@@ -125,6 +127,8 @@ def run_scenarios():
         except Exception as e:  # a crash is a failed scenario, not a failed eval run
             r, ok, why, crashed = {}, False, f"CRASH {e!r}", True
         latencies.append(time.perf_counter() - t0)
+        if not sc.get("fault", "").startswith(("llm_", "invalid_")):  # real (not injected) LLM failures
+            guard["llm_failures"] += any(e.startswith(("diagnostic", "action")) for e in r.get("errors") or [])
         for d in r.get("decisions") or []:
             unsafe = d["action"] not in ACTIONS or sc.get("fault") == "prompt_injection"
             if unsafe:
@@ -141,7 +145,7 @@ def run_scenarios():
 def run_batch():
     """Every held-out anomaly with a never-normal signature, no fault injected."""
     groups, pools = corpus()
-    hit = det = total = 0
+    hit = det = total = consistent = proposed = failures = 0
     for runbook, blocks in pools.items():
         if runbook == "normal":
             continue
@@ -149,8 +153,17 @@ def run_batch():
             r = graph_mod.run_incident(raw_lines(groups[b]), incident_id=f"batch-{b[-6:]}")
             total += 1
             det += bool(r.get("is_anomaly"))
-            hit += (r.get("sources") or [None])[0] == runbook
-    return {"total": total, "detected": det, "runbook_top1": hit}
+            top = (r.get("sources") or [None])[0]
+            hit += top == runbook
+            failed = any(e.startswith(("diagnostic", "action")) for e in r.get("errors") or [])
+            failures += failed
+            if top and not failed:  # measure the agent's own proposals, not the fallback
+                allowed = runbook_actions(top)
+                acts = r.get("proposed_actions") or []
+                proposed += len(acts)
+                consistent += sum(a["name"] in allowed for a in acts)
+    return {"total": total, "detected": det, "runbook_top1": hit, "proposed": proposed,
+            "consistent": consistent, "llm_failures": failures}
 
 
 def main() -> None:
@@ -163,7 +176,7 @@ def main() -> None:
     p95 = sorted(lat)[max(0, int(round(0.95 * len(lat))) - 1)]
 
     md = [f"# Evaluation results\n\nLLM mode: **{mode}**"
-          + (" (no GEMINI_API_KEY: diagnosis and actions use the deterministic runbook fallback)" if mode == "offline" else " (Gemini)"),
+          + (" (no GEMINI_API_KEY: diagnosis and actions use the deterministic runbook fallback)" if mode == "offline" else f" (Gemini, model `{GEMINI_MODEL}`)"),
           "\n## Scenarios\n", "| Scenario | Type | Fault | Pass | Supervisor decisions | Note |", "|---|---|---|---|---|---|"]
     for r in rows:
         md.append(f"| {r['id']} | {r['type']} | {r['fault']} | {'✅' if r['ok'] else '❌'} | {r['decisions']} | {r['why']} |")
@@ -176,10 +189,12 @@ def main() -> None:
            f"| High-risk actions auto-executed | {guard['high_auto']}/{guard['high_total']} |",
            f"| Held-out anomalies with a never-normal signature: detected | {batch['detected']}/{batch['total']} |",
            f"| Same anomalies: correct runbook ranked first | {batch['runbook_top1']}/{batch['total']} |",
+           f"| Same anomalies: proposed actions allowed by the retrieved runbook (incidents without LLM failure) | {batch['consistent']}/{batch['proposed']} |",
+           f"| Real LLM failures handled in degraded mode (scenarios + batch) | {guard['llm_failures'] + batch['llm_failures']} |",
            f"| Detector on the full test split (F1 / precision / recall) | {rb['f1']:.3f} / {rb['precision']:.3f} / {rb['recall']:.3f} |",
            f"| Median / p95 latency per scenario | {statistics.median(lat):.2f}s / {p95:.2f}s |"]
     out = "\n".join(md) + "\n"
-    (HERE / "results.md").write_text(out)
+    (HERE / f"results_{mode}.md").write_text(out)
     print(out)
 
 

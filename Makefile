@@ -12,7 +12,7 @@ train:            ## CRISP-DM: prepare data, train + compare models, log to MLfl
 api:              ## Run the FastAPI service on :8000
 	PYTHONPATH=src .venv/bin/uvicorn agentops_guard.api.main:app --reload
 
-eval:             ## Run all scenarios and print the results table
+eval:             ## Run all scenarios -> eval/results_<online|offline>.md
 	PYTHONPATH=src .venv/bin/python eval/run_eval.py
 
 test:

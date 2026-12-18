@@ -50,6 +50,7 @@ def diagnostic_node(state: IncidentState) -> IncidentState:
         ))
         out["diagnosis"] = text if text is not None else _offline_diagnosis(chunks[0])
     except Exception as e:
+        trace.log("diagnostic", "llm_error", error=repr(e)[:300])
         out.update(diagnosis="unavailable (LLM failure)", degraded=True,
                    errors=state.get("errors", []) + [f"diagnostic: {e!r}"])
     trace.log("diagnostic", "diagnosis", sources=sources,

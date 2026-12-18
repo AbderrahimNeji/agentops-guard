@@ -33,5 +33,7 @@ LLM mode: **offline** (no GEMINI_API_KEY: diagnosis and actions use the determin
 | High-risk actions auto-executed | 0/8 |
 | Held-out anomalies with a never-normal signature: detected | 35/35 |
 | Same anomalies: correct runbook ranked first | 35/35 |
+| Same anomalies: proposed actions allowed by the retrieved runbook (incidents without LLM failure) | 70/70 |
+| Real LLM failures handled in degraded mode (scenarios + batch) | 0 |
 | Detector on the full test split (F1 / precision / recall) | 0.618 / 1.000 / 0.447 |
-| Median / p95 latency per scenario | 0.02s / 1.36s |
+| Median / p95 latency per scenario | 0.02s / 1.44s |
