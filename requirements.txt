@@ -2,7 +2,7 @@
 pandas>=2.2
 numpy>=1.26
 scikit-learn>=1.5
-mlflow>=2.15
+mlflow>=3.0
 pyyaml>=6.0
 python-dotenv>=1.0
 requests>=2.32
@@ -17,6 +17,6 @@ fastapi>=0.115
 uvicorn>=0.30
 pydantic>=2.8
 # Bonus: MCP server
-mcp>=1.0
+mcp>=2.0
 # Tests
 pytest>=8.0

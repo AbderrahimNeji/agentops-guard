@@ -28,3 +28,12 @@ def build_graph():
     g.add_edge("action", "supervisor")
     g.add_edge("supervisor", END)
     return g.compile()
+
+
+def run_incident(log_lines: list[str], incident_id: str | None = None, graph=None) -> IncidentState:
+    """Convenience entry point used by the API and the evaluation."""
+    import uuid
+    from agentops_guard.agents.llm import llm_mode
+    state: IncidentState = {"incident_id": incident_id or uuid.uuid4().hex[:8], "log_lines": log_lines,
+                            "mode": llm_mode(), "degraded": False, "errors": []}
+    return (graph or build_graph()).invoke(state)

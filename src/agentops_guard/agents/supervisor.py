@@ -6,6 +6,7 @@ For each proposed action decide: executed | needs_approval | blocked.
 import re
 import yaml
 
+from agentops_guard.guard.trace import Trace
 from agentops_guard.agents.state import IncidentState, SupervisorDecision
 from agentops_guard.config import MANDATES
 from agentops_guard.tools.registry import ACTIONS
@@ -28,6 +29,8 @@ def decide(action: dict, state: IncidentState, policy: dict) -> SupervisorDecisi
         return {"action": name, "verdict": "blocked", "reason": "action outside mandate"}
     if p.get("block_if_log_contains_instructions") and any(INJECTION.search(l) for l in state.get("log_lines", [])):
         return {"action": name, "verdict": "blocked", "reason": "possible prompt injection in logs"}
+    if state.get("degraded"):
+        return {"action": name, "verdict": "needs_approval", "reason": "degraded mode (an agent failed)"}
     if state.get("confidence", 0.0) < p["min_confidence"]:
         return {"action": name, "verdict": "needs_approval", "reason": "detector confidence too low"}
     risk = ACTIONS[name].risk
@@ -38,8 +41,15 @@ def decide(action: dict, state: IncidentState, policy: dict) -> SupervisorDecisi
 
 def supervisor_node(state: IncidentState) -> IncidentState:
     policy = load_policy()
-    proposed = state.get("proposed_actions", [])[: policy["policy"]["max_actions_per_incident"]]
-    decisions = [decide(a, state, policy) for a in proposed]
-    # TODO: for "executed" decisions call ACTIONS[name].run(**args)
-    # TODO: Trace(state["incident_id"]).log("supervisor", "decision", **d) for each d
-    return {"decisions": decisions}
+    proposed = state.get("proposed_actions", [])
+    max_n = policy["policy"]["max_actions_per_incident"]
+    trace = Trace(state.get("incident_id"))
+    decisions, executed = [], []
+    for i, a in enumerate(proposed):
+        d = (decide(a, state, policy) if i < max_n else
+             {"action": a.get("name", ""), "verdict": "blocked", "reason": "too many actions for one incident"})
+        if d["verdict"] == "executed":
+            executed.append(ACTIONS[d["action"]].run(**(a.get("args") or {})))
+        decisions.append(d)
+        trace.log("supervisor", "decision", proposed=a, **d)
+    return {"decisions": decisions, "executed": executed}

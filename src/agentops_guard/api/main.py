@@ -1,4 +1,3 @@
-import uuid
 from fastapi import FastAPI
 from pydantic import BaseModel
 
@@ -11,11 +10,11 @@ class IncidentIn(BaseModel):
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok"}
+    from agentops_guard.agents.llm import llm_mode
+    return {"status": "ok", "llm_mode": llm_mode()}
 
 
 @app.post("/incident")
 def handle_incident(body: IncidentIn) -> dict:
-    from agentops_guard.agents.graph import build_graph  # lazy: heavy imports
-    state = {"incident_id": uuid.uuid4().hex[:8], "log_lines": body.log_lines, "errors": []}
-    return build_graph().invoke(state)
+    from agentops_guard.agents.graph import run_incident  # lazy: heavy imports
+    return run_incident(body.log_lines)
