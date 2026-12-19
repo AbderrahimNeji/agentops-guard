@@ -28,7 +28,9 @@ export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) 
 
   const unusual = inc.unusual_events ?? [];
   // A line matches an unusual event when it contains every word of the event's template.
+  const novel = inc.novel_events ?? [];
   const highlight = (l: string) =>
+    novel.some((n) => l.includes(n)) ||
     unusual.some((u) => {
       const words = u.split(/\s+/).filter((w) => w.length > 2);
       return words.length > 0 && words.every((w) => l.includes(w));
@@ -51,7 +53,8 @@ export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Detector verdict" value={inc.is_anomaly == null ? "–" : inc.is_anomaly ? "Anomaly" : "Normal"}
           tone={inc.is_anomaly ? "warning" : undefined} hint={inc.confidence != null ? `confidence ${inc.confidence.toFixed(2)}` : undefined} />
-        <Kpi label="Runbook" value={<span className="text-base">{runbookLabel(inc.sources[0])}</span>}
+        <Kpi label="Runbook" value={<span className="text-base">{inc.runbook_match === false ? "None matches" : runbookLabel(inc.sources[0])}</span>}
+          tone={inc.runbook_match === false ? "warning" : undefined}
           hint={inc.expected_runbook ? (inc.expected_runbook === inc.sources[0] ? "matches ground truth" : `ground truth: ${runbookLabel(inc.expected_runbook)}`) : undefined} />
         <Kpi label="End-to-end latency" value={fmtMs(inc.latency_ms)} hint={inc.steps.map((s) => `${s.node} ${fmtMs(s.ms)}`).join(" · ")} />
         <Kpi label="Log lines" value={inc.log_lines?.length ?? 0} hint={inc.ground_truth != null ? `LogHub label: ${inc.ground_truth ? "anomaly" : "normal"}` : undefined} />
@@ -64,6 +67,14 @@ export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) 
               subtitle={inc.sources.length ? `Retrieved runbooks: ${inc.sources.map(runbookLabel).join(", ")}` : undefined} />
             <div className="space-y-3 p-5 text-sm leading-relaxed">
               <p>{inc.diagnosis ?? <span className="text-muted">No diagnosis (no anomaly detected).</span>}</p>
+              {novel.length > 0 && (
+                <div className="rounded-lg border border-amber-900/70 bg-amber-950/30 p-3">
+                  <div className="mb-1.5 text-xs font-medium text-amber-200">
+                    Unrecognised log lines: event types the detector has never seen, so a human decides
+                  </div>
+                  {novel.map((n) => <div key={n} className="font-mono text-xs text-amber-100/90">{n}</div>)}
+                </div>
+              )}
               {unusual.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   <span className="text-xs text-muted">Unusual events:</span>

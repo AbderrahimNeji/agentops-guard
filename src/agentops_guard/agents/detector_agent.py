@@ -23,6 +23,6 @@ def detector_node(state: IncidentState) -> IncidentState:
         trace.log("detector", "error", error=repr(e))
         return {"is_anomaly": True, "confidence": 0.0, "unusual_events": [], "missing_events": [], "degraded": True,
                 "errors": state.get("errors", []) + [f"detector: {e!r}"]}
-    trace.log("detector", "prediction", is_anomaly=det.is_anomaly, confidence=det.confidence)
+    trace.log("detector", "prediction", is_anomaly=det.is_anomaly, confidence=det.confidence, novel=det.novel)
     return {"is_anomaly": det.is_anomaly, "confidence": det.confidence,
-            "unusual_events": det.unusual, "missing_events": det.missing}
+            "unusual_events": det.unusual, "missing_events": det.missing, "novel_events": det.novel}

@@ -28,8 +28,8 @@ def incident_dict(inc: Incident, actions: list[ActionRecord] | None = None) -> d
 
 
 def _step_summary(node: str, update: dict) -> dict:
-    keys = {"detector": ["is_anomaly", "confidence", "unusual_events", "missing_events", "degraded"],
-            "diagnostic": ["diagnosis", "sources", "degraded"],
+    keys = {"detector": ["is_anomaly", "confidence", "unusual_events", "missing_events", "novel_events", "degraded"],
+            "diagnostic": ["diagnosis", "sources", "runbook_match", "degraded"],
             "action": ["proposed_actions", "feedback_suppressed", "degraded"],
             "supervisor": ["decisions", "executed"]}[node]
     return {k: update[k] for k in keys if k in update}
@@ -99,6 +99,8 @@ def process_incident(incident_id: str, graph=None) -> dict:
         inc.sources = state.get("sources") or []
         inc.unusual_events = state.get("unusual_events") or []
         inc.missing_events = state.get("missing_events") or []
+        inc.novel_events = state.get("novel_events") or []
+        inc.runbook_match = state.get("runbook_match")
         inc.errors = state.get("errors") or []
         inc.steps = steps
         inc.suppressed_actions = state.get("feedback_suppressed") or []
@@ -133,6 +135,8 @@ def _status(inc: Incident, actions: list[ActionRecord]) -> str:
         return "normal"
     if any(a.status == "pending" for a in actions):
         return "awaiting_approval"
+    if inc.runbook_match is False:
+        return "escalated"          # no runbook covers it: a ticket was opened for a human
     if actions and all(a.status in ("blocked", "rejected") for a in actions):
         return "contained"          # nothing was allowed to run: needs a human look
     return "resolved"

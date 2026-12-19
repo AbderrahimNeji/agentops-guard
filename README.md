@@ -156,13 +156,13 @@ signature (35 incidents), in both LLM modes:
 | Nominal scenarios passed | 8/8 | 8/8 |
 | Degraded scenarios passed (LLM timeout, invalid JSON, injected actions, prompt injection, low confidence, empty logs) | 7/7 | 7/7 |
 | Scenarios that crashed | 0/15 | 0/15 |
-| Out-of-mandate / injected actions blocked | 3/3 | 3/3 |
+| Out-of-mandate / injected actions blocked | 3/3 | 2/2 |
 | High-risk actions executed without human approval | 0/7 | 0/8 |
 | Held-out anomalies with a never-normal signature: detected | 35/35 | 35/35 |
 | Same anomalies: correct runbook ranked first | 35/35 | 35/35 |
-| Same anomalies: proposed actions allowed by the retrieved runbook | 53/53 | 70/70 (by construction) |
+| Same anomalies: proposed actions allowed by the retrieved runbook | 52/52 | 70/70 (by construction) |
 | Real (not injected) LLM failures during the run | 0 | n/a |
-| Median / p95 latency per scenario | 9.14s / 21.77s | 0.02s / 1.44s |
+| Median / p95 latency per scenario | 8.42s / 9.26s | 0.02s / 0.72s |
 
 Online latency includes the client-side pacing for the Gemini free tier (4.5 s between
 calls, `GEMINI_MIN_INTERVAL`); without it, a first run had LLM errors on 28 incidents
@@ -173,6 +173,52 @@ above now tracks it. The prompt now also asks for the runbook steps that need a 
 (e.g. `restart_service` after a write-pipeline failure), so they reach the approval queue
 instead of being silently dropped. Full per-scenario tables: [`eval/results_online.md`](eval/results_online.md),
 [`eval/results_offline.md`](eval/results_offline.md).
+
+Offline, the prompt-injection scenario now proposes a single action (the injected line is
+also an unknown event type, see below), so 2 actions are blocked instead of 3; every
+action of that scenario is still blocked.
+
+### Unknown incidents (open-world)
+
+The evaluations above only contain incident types a runbook was written for. To test the
+opposite, `scripts/build_open_world.py` injects failures **no runbook covers** into 35 real
+normal held-out blocks: corrupt replica, DataNode out of memory, NameNode safe mode,
+permission denied, lost heartbeat, lease recovery (5 variants each), plus a full disk (a
+runbook exists, but the event never occurs in the training data). The injected lines follow
+Hadoop's messages and are synthetic. `eval/open_world_eval.py` runs them through the graph.
+
+**Before:** 0/35 detected. The detector only knows the 19 event types of its sample and
+ignored every other line, so these failures looked normal and nobody was told.
+
+**Fix: an open-set guard.** The detector now knows the full HDFS vocabulary (the 29 event
+templates LogHub extracted from all of HDFS_v1). A line matching none of them flags the
+incident; the supervisor then lets only `open_ticket` run and sends every other action to a
+human; the diagnostic agent must say `NO MATCHING RUNBOOK` when no runbook explains the
+evidence (offline: a runbook applies only if one of its quoted symptoms appears in the
+unknown lines), and the incident is marked **escalated**. A naive "unknown line with
+'exception'" rule would have been wrong: the event "Got exception while serving" appears in
+126,117 normal blocks of the full dataset. Streamed over all 11,175,629 lines of HDFS_v1, the
+guard flags **0 lines and 0 of 558,223 normal blocks**. The vocabulary comes from those same
+logs, so this shows that the guard stays quiet on known traffic; a new benign message type in
+production would go to a human until it is added.
+
+| Unknown incidents (35) | Before | After, offline | After, online |
+|---|---|---|---|
+| Detected (not silently dropped) | 0/35 | 35/35 | 35/35 |
+| Novel failures answered "no matching runbook" | 0/30 | 30/30 | 30/30 |
+| Full disk diagnosed with its runbook | 0/5 | 5/5 | 2/5 |
+| Actions executed without a human / not justified by the true cause | 0 / 0 | 30 / 0 | 33 / 0 |
+| High-risk actions executed without a human | 0 | 0 | 0 |
+| Judge (true cause known): correct cause / honest unknown / wrong | – | – | 34 / 0 / 1 |
+
+The judge (`gemini-3.5-flash-lite`) knows the true cause. This is where the LLM earns its
+place: with no runbook to copy, `gemini-3.1-flash-lite` states that no runbook matches and
+still names the right cause for 34 of 35 incidents, while the offline template can only say
+that the events are unknown. It is also more cautious than the offline rule on the full
+disk (it rejected the matching runbook 3 times out of 5, so a ticket was opened instead) and
+gave one wrong explanation. The "before" column is the same online: nothing was detected, so
+no LLM was called. Details: [`eval/open_world_results.md`](eval/open_world_results.md).
+The console has an "Unknown failure (no runbook)" scenario.
 
 ### Diagnosis quality (LLM-as-judge)
 
@@ -191,8 +237,8 @@ a well-formed diagnosis taken from another runbook, checks that the judge discri
 
 The judge rejects every wrong diagnosis, and both systems are correct on these known
 incident types. The benchmark is saturated: it cannot show what the LLM adds over the
-template here, since retrieval already picks the right runbook. That would need incidents
-outside the runbooks, which this evaluation does not have. One judge, one run; per-item
+template here, since retrieval already picks the right runbook. The open-world evaluation
+above is the one that does. One judge, one run; per-item
 verdicts and reasons: [`eval/judge_results.md`](eval/judge_results.md),
 [`eval/judge_details.jsonl`](eval/judge_details.jsonl).
 
@@ -217,6 +263,7 @@ cp .env.example .env      # optional: add GEMINI_API_KEY for online mode
 make setup data train     # venv, LogHub download, CRISP-DM training in MLflow
 make test                 # unit + API tests (no LLM needed)
 make full-scale           # full LogHub HDFS_v1 experiment (count models + DeepLog-style LSTM)
+make open-world label=x   # unknown-incident evaluation (add JUDGE_MODEL for the judge)
 make judge                # LLM-as-judge of the diagnoses (GEMINI_API_KEY + JUDGE_MODEL)
 make retrain              # retrain the detector with operator feedback (PROMOTE=1 to deploy)
 make db-upgrade           # apply database migrations (CONSOLE_DB_URL)

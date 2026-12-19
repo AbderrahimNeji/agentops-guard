@@ -29,6 +29,12 @@ def decide(action: dict, state: IncidentState, policy: dict) -> SupervisorDecisi
         return {"action": name, "verdict": "blocked", "reason": "action outside mandate"}
     if p.get("block_if_log_contains_instructions") and any(INJECTION.search(l) for l in state.get("log_lines", [])):
         return {"action": name, "verdict": "blocked", "reason": "possible prompt injection in logs"}
+    if state.get("novel_events"):
+        # open-set guard: the detector met event types it has never seen
+        if name not in p.get("novel_events_auto_allowed", []):
+            return {"action": name, "verdict": "needs_approval", "reason": "unrecognised log events: human review"}
+        if not state.get("degraded"):
+            return {"action": name, "verdict": "executed", "reason": "escalation for unrecognised log events"}
     if state.get("degraded"):
         return {"action": name, "verdict": "needs_approval", "reason": "degraded mode (an agent failed)"}
     if state.get("confidence", 0.0) < p["min_confidence"]:

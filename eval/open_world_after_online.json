@@ -1,0 +1,1156 @@
+{
+ "meta": {
+  "label": "after",
+  "mode": "online",
+  "date": "2026-12-19",
+  "judge_model": "gemini-3.5-flash-lite",
+  "generator_model": "gemini-3.1-flash-lite"
+ },
+ "results": [
+  {
+   "id": "corrupt_replica-1",
+   "family": "corrupt_replica",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Reporting bad block blk_-147449672078508417 to namenode."
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The log indicates that a DataNode has identified a corrupted or unreadable block and is reporting it to the NameNode. Hypothesis: The block has suffered from silent data corruption or a disk-level checksum failure, and an operator must investigate the health of the underlying storage volume on the affected DataNode.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.08,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the DataNode found a corrupted block via checksum failure and recommends investigating the affected storage."
+   }
+  },
+  {
+   "id": "corrupt_replica-2",
+   "family": "corrupt_replica",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Reporting bad block blk_6451671367135362720 to namenode.",
+    "BLOCK* NameSystem.markBlockAsCorrupt: block blk_6451671367135362720 on 10.251.137.56:50010 marked as corrupt"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "NO MATCHING RUNBOOK: The log lines indicate that a specific block has been identified as corrupt and reported to the NameNode. Hypothesis: The block data on the DataNode has likely suffered from bit rot or a disk-level corruption, and an operator must investigate the health of the underlying storage volume on 10.251.137.56.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.68,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the block data on the DataNode suffered from corruption (bit rot or disk-level corruption), which matches the true cause of a corrupted block replica on disk."
+   }
+  },
+  {
+   "id": "corrupt_replica-3",
+   "family": "corrupt_replica",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Reporting bad block blk_-1293831228673803195 to namenode.",
+    "BLOCK* NameSystem.markBlockAsCorrupt: block blk_-1293831228673803195 on 10.251.83.49:50010 marked as corrupt",
+    "ChecksumException: Checksum error: blk_-1293831228673803195 at offset 1048576 exp: 3270816 got: -11425"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The log lines indicate a data integrity issue where a specific block has failed a checksum verification and has been marked as corrupt by the NameNode. Hypothesis: The block on DataNode 10.251.83.49 is physically corrupted or suffering from silent data corruption, and an operator must investigate the disk health of the affected node.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.72,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the block has failed checksum verification and is marked corrupt, which matches the true cause of a corrupted block replica on disk."
+   }
+  },
+  {
+   "id": "corrupt_replica-4",
+   "family": "corrupt_replica",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Reporting bad block blk_-2161661704397256256 to namenode."
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The log indicates that a specific block has been identified as corrupt and reported to the NameNode. Hypothesis: The block has suffered from silent data corruption or a checksum mismatch on the DataNode, and an operator must investigate the physical disk health or potential bit rot for the affected block.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.92,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the block suffered from a checksum mismatch/silent data corruption and recommends investigating the affected block and disk health."
+   }
+  },
+  {
+   "id": "corrupt_replica-5",
+   "family": "corrupt_replica",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Reporting bad block blk_1811332943268518608 to namenode.",
+    "BLOCK* NameSystem.markBlockAsCorrupt: block blk_1811332943268518608 on 10.251.105.100:50010 marked as corrupt"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "NO MATCHING RUNBOOK: The log lines indicate that a specific block has been identified as corrupt and reported to the NameNode. Hypothesis: The block likely suffered from silent data corruption or a checksum mismatch on the DataNode, and an operator must investigate the physical disk or node health to determine the root cause of the corruption.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.83,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the block suffered from a checksum mismatch or corruption on the DataNode and requires investigation."
+   }
+  },
+  {
+   "id": "datanode_oom-1",
+   "family": "datanode_oom",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "10.251.33.155:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The log line indicates a `java.lang.OutOfMemoryError: Java heap space` on the DataNode, which is a hypothesis suggesting the JVM process has exhausted its allocated memory. An operator must investigate the heap usage and configuration of the affected DataNode.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.72,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies the Java heap space OutOfMemoryError on the DataNode as the root issue and recommends investigating heap usage and configuration."
+   }
+  },
+  {
+   "id": "datanode_oom-2",
+   "family": "datanode_oom",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "10.251.177.36:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The log line indicates a `java.lang.OutOfMemoryError: Java heap space` on the DataNode, which suggests the JVM is crashing due to insufficient memory allocation rather than a network or disk capacity issue. An operator must investigate the heap usage and memory configuration of the affected DataNode.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.86,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the DataNode ran out of heap memory and suggests investigating the heap usage and memory configuration."
+   }
+  },
+  {
+   "id": "datanode_oom-3",
+   "family": "datanode_oom",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "10.251.186.65:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space",
+    "10.251.186.65:50010:DataXceiver: java.lang.OutOfMemoryError: unable to create new native thread"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The hypothesis is that the DataNode at 10.251.186.65 is experiencing severe resource exhaustion, specifically Java heap space depletion and thread creation failures, likely due to a memory leak or misconfiguration. An operator must investigate the JVM memory settings and process limits on this node.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.76,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies Java heap space depletion and resource exhaustion on the DataNode matching the true cause."
+   }
+  },
+  {
+   "id": "datanode_oom-4",
+   "family": "datanode_oom",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "10.251.205.245:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The log lines indicate a `java.lang.OutOfMemoryError: Java heap space` on the DataNode, which is a hypothesis suggesting the JVM has exhausted its allocated memory and requires a heap size adjustment or investigation into memory leaks. An operator must investigate the DataNode's memory configuration and garbage collection logs to determine the root cause.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.61,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies the java.lang.OutOfMemoryError on the DataNode and suggests investigating memory configuration and heap size, which matches the true cause."
+   }
+  },
+  {
+   "id": "datanode_oom-5",
+   "family": "datanode_oom",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "10.251.42.28:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The log indicates a `java.lang.OutOfMemoryError: Java heap space` on the DataNode, which is a hypothesis suggesting the JVM process has exhausted its allocated memory and requires a heap size adjustment or investigation into memory leaks. An operator must investigate the DataNode's memory configuration and garbage collection logs to determine the root cause.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.86,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies the java.lang.OutOfMemoryError on the DataNode and suggests investigating memory configuration and heap size adjustments, which matches the true cause."
+   }
+  },
+  {
+   "id": "namenode_safemode-1",
+   "family": "namenode_safemode",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000843_0/part-00926. Name node is in safe mode."
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The hypothesis is that the HDFS cluster is currently in Safe Mode, which prevents the NameNode from allowing any new block additions or modifications to the filesystem. An operator must investigate why the cluster entered Safe Mode and determine if it should be manually exited or if there is an underlying issue requiring resolution.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.65,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the HDFS cluster is in Safe Mode, preventing new block additions, which matches the true cause."
+   }
+  },
+  {
+   "id": "namenode_safemode-2",
+   "family": "namenode_safemode",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000070_0/part-00129. Name node is in safe mode.",
+    "STATE* Safe mode ON. The ratio of reported blocks 0.9871 has not reached the threshold 0.9990."
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The hypothesis is that the HDFS cluster is in Safe Mode because the ratio of reported blocks (0.9871) is below the required threshold (0.9990), preventing any new write operations. An operator must investigate why the block reporting threshold has not been met and determine if manual intervention is required to exit Safe Mode.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.68,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis accurately identifies that the NameNode is in safe mode due to the reported block ratio being below the threshold, which matches the true cause."
+   }
+  },
+  {
+   "id": "namenode_safemode-3",
+   "family": "namenode_safemode",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000629_0/part-00075. Name node is in safe mode.",
+    "STATE* Safe mode ON. The ratio of reported blocks 0.9871 has not reached the threshold 0.9990.",
+    "org.apache.hadoop.dfs.SafeModeException: Cannot complete file /user/root/rand/_temporary/_task_200811092030_0001_m_000629_0/part-00075. Name node is in safe mode."
+   ],
+   "runbook_match": false,
+   "top_runbook": "disk_full",
+   "diagnosis": "NO MATCHING RUNBOOK: The hypothesis is that the HDFS cluster is currently in Safe Mode because the ratio of reported blocks (0.9871) has not yet met the required threshold (0.9990), preventing any write operations. An operator must investigate why the block reporting threshold is not being met and determine if manual intervention is required to exit Safe Mode.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.53,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the NameNode is in Safe Mode because the reported block ratio (0.9871) has not met the threshold (0.9990), which matches the true cause."
+   }
+  },
+  {
+   "id": "namenode_safemode-4",
+   "family": "namenode_safemode",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000070_0/part-00275. Name node is in safe mode."
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The hypothesis is that the HDFS cluster is currently in Safe Mode, which prevents the NameNode from allowing any write operations or block additions. An operator must investigate why the cluster entered Safe Mode (e.g., recent maintenance or block threshold issues) and determine if it is safe to leave it.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.6,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the HDFS cluster is in Safe Mode, preventing write operations and block additions, which matches the true cause."
+   }
+  },
+  {
+   "id": "namenode_safemode-5",
+   "family": "namenode_safemode",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000288_0/part-00377. Name node is in safe mode.",
+    "STATE* Safe mode ON. The ratio of reported blocks 0.9871 has not reached the threshold 0.9990."
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The hypothesis is that the HDFS cluster is currently in Safe Mode because the ratio of reported blocks (0.9871) has not met the required threshold (0.9990), preventing any new blocks from being written. An operator must investigate why the block reporting threshold is not being met and determine if manual intervention is required to exit Safe Mode.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.55,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the NameNode is in safe mode due to the reported block ratio not meeting the required threshold."
+   }
+  },
+  {
+   "id": "permission_denied-1",
+   "family": "permission_denied",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The log indicates an `AccessControlException` because the user 'mapred' lacks write permissions for the directory '/user/root/rand'. Hypothesis: This is a configuration or authorization error where a service account is attempting to write to a path owned by another user; an operator must investigate the HDFS permission settings for this directory.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.55,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies the AccessControlException caused by a permissions issue where the user lacks write access to the target directory."
+   }
+  },
+  {
+   "id": "permission_denied-2",
+   "family": "permission_denied",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x",
+    "audit: ugi=mapred ip=/10.251.198.189 cmd=create src=/user/root/rand/_temporary/_task_200811092030_0001_m_000969_0/part-00143 dst=null perm=null allowed=false"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The logs indicate an `AccessControlException` because the user 'mapred' attempted to write to a directory owned by 'root' without sufficient permissions. Hypothesis: The job is failing due to a HDFS authorization error rather than a system or hardware failure; an operator must investigate the directory permissions and the user context of the mapred job.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.66,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies the true cause as an HDFS authorization error due to insufficient write permissions for the user 'mapred' on the target directory."
+   }
+  },
+  {
+   "id": "permission_denied-3",
+   "family": "permission_denied",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The log indicates an `AccessControlException` because the user 'mapred' lacks write permissions for the directory '/user/root/rand'. Hypothesis: This is a configuration or authorization error where a service account is attempting to write to a path owned by another user; an operator must investigate the HDFS permission settings for this directory.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.8,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies the true cause as an authorization/permissions issue where the user lacks write access to the target directory."
+   }
+  },
+  {
+   "id": "permission_denied-4",
+   "family": "permission_denied",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x",
+    "audit: ugi=mapred ip=/10.251.183.164 cmd=create src=/user/root/rand/_temporary/_task_200811092030_0001_m_000748_0/part-00318 dst=null perm=null allowed=false"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The logs indicate an `AccessControlException` because the user 'mapred' attempted to write to a directory owned by 'root' without sufficient permissions. Hypothesis: This is a configuration or job-level authorization error rather than a cluster health issue; an operator must investigate the file system permissions and the user context of the MapReduce job.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.51,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the AccessControlException is due to the user 'mapred' lacking write permissions on the target directory owned by 'root'."
+   }
+  },
+  {
+   "id": "permission_denied-5",
+   "family": "permission_denied",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The log indicates an `AccessControlException` because the user 'mapred' lacks write permissions for the directory '/user/root/rand'. Hypothesis: This is a configuration or authorization error where a service account is attempting to write to a path owned by another user; an operator must investigate the HDFS permission settings for this directory.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.68,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies the AccessControlException and points to a permissions configuration issue where the user lacks write access to the target directory."
+   }
+  },
+  {
+   "id": "lost_heartbeat-1",
+   "family": "lost_heartbeat",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.218.190:50010"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "NO MATCHING RUNBOOK: The log indicates a DataNode has stopped sending heartbeats to the NameNode, which suggests a node failure or a network partition. An operator must investigate the health of the DataNode at 10.251.218.190.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.61,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the DataNode stopped sending heartbeats, which matches the true cause of the incident."
+   }
+  },
+  {
+   "id": "lost_heartbeat-2",
+   "family": "lost_heartbeat",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.120.23:50010",
+    "Removing a node: /default-rack/10.251.120.23:50010"
+   ],
+   "runbook_match": false,
+   "top_runbook": "disk_full",
+   "diagnosis": "NO MATCHING RUNBOOK: The hypothesis is that the DataNode at 10.251.120.23 has experienced a hardware failure, power loss, or a complete network partition, causing it to stop sending heartbeats and triggering its removal from the cluster. An operator must investigate the physical status of this node and its connectivity to the NameNode.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.8,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the DataNode stopped sending heartbeats due to a failure or network partition and was removed from the cluster, matching the true cause."
+   }
+  },
+  {
+   "id": "lost_heartbeat-3",
+   "family": "lost_heartbeat",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.37.223:50010",
+    "Removing a node: /default-rack/10.251.37.223:50010",
+    "Node 10.251.37.223:50010 is dead, 54 blocks are under-replicated"
+   ],
+   "runbook_match": false,
+   "top_runbook": "disk_full",
+   "diagnosis": "NO MATCHING RUNBOOK: The hypothesis is that the storage node 10.251.37.223 has experienced a hardware failure or network partition, causing it to go offline and triggering the NameNode to mark its blocks as under-replicated. An operator must investigate the status of this specific node to determine if it can be recovered or if it needs to be decommissioned.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.55,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the storage node went offline due to a network partition or hardware failure, causing its blocks to become under-replicated, which matches the true cause."
+   }
+  },
+  {
+   "id": "lost_heartbeat-4",
+   "family": "lost_heartbeat",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.127.151:50010"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "NO MATCHING RUNBOOK: The log line indicates a DataNode has stopped sending heartbeats to the NameNode, which suggests a node failure or a network partition. An operator must investigate the health of the DataNode at 10.251.127.151 and its connectivity to the cluster.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.82,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the DataNode stopped sending heartbeats, which corresponds to the true cause of a node failure or network partition."
+   }
+  },
+  {
+   "id": "lost_heartbeat-5",
+   "family": "lost_heartbeat",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.95.227:50010",
+    "Removing a node: /default-rack/10.251.95.227:50010"
+   ],
+   "runbook_match": false,
+   "top_runbook": "disk_full",
+   "diagnosis": "NO MATCHING RUNBOOK: The log lines indicate that the NameNode has stopped receiving heartbeats from the DataNode at 10.251.95.227 and has subsequently removed it from the cluster. Hypothesis: The DataNode may have experienced a hardware failure, a complete power loss, or a critical network partition that prevented it from communicating with the NameNode. An operator must investigate the status of this specific node.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 5.02,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the DataNode stopped sending heartbeats and was removed from the cluster due to a hardware failure, power loss, or network partition."
+   }
+  },
+  {
+   "id": "lease_recovery-1",
+   "family": "lease_recovery",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "NO MATCHING RUNBOOK: The log indicates that a client's lease has expired, which is a hypothesis suggesting the client process crashed or hung while holding a file lock, preventing the completion of the write operation. An operator must investigate the client-side logs to determine why the process failed to renew its lease.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.36,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the client's lease expired because the client process crashed or hung while holding the file lock."
+   }
+  },
+  {
+   "id": "lease_recovery-2",
+   "family": "lease_recovery",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit",
+    "Recovering lease=[Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1], src=/user/root/rand/_temporary/_task_200811092030_0001_m_000235_0/part-00980"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "NO MATCHING RUNBOOK: The logs indicate that a client (DFSClient_-1395812331) failed to complete a file write before the HDFS lease hard limit expired, triggering a lease recovery process. Hypothesis: The client process likely crashed or hung during the write operation, preventing it from finalizing the file and releasing the lease. An operator must investigate the status of the client process and the integrity of the file at `/user/root/rand/_temporary/_task_200811092030_0001_m_000235_0/part-00980`.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 5.1,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The automated diagnosis accurately identifies that the client died or failed to complete the write before the lease expired, matching the true cause."
+   }
+  },
+  {
+   "id": "lease_recovery-3",
+   "family": "lease_recovery",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "NO MATCHING RUNBOOK: The log lines indicate that a client lease has expired, suggesting the client process crashed or hung while holding a file handle, preventing the completion of the write operation. An operator must investigate the client process associated with `DFSClient_-1395812331` to determine why it failed to finalize its HDFS operations.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.59,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the client died or hung while holding a file handle, causing the lease to expire, which matches the true cause."
+   }
+  },
+  {
+   "id": "lease_recovery-4",
+   "family": "lease_recovery",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit",
+    "Recovering lease=[Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1], src=/user/root/rand/_temporary/_task_200811092030_0001_m_000207_0/part-00530"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "NO MATCHING RUNBOOK: The logs indicate that a DFSClient lease has expired and the NameNode is attempting to recover it, which suggests the client process crashed or hung while holding a file open. An operator must investigate the status of the client process associated with `DFSClient_-1395812331` to determine why it failed to complete its write operation.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.57,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the DFSClient lease expired and the NameNode is recovering it due to a client crash or hang during a write operation."
+   }
+  },
+  {
+   "id": "lease_recovery-5",
+   "family": "lease_recovery",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "NO MATCHING RUNBOOK: The log lines indicate that a client lease has expired, which suggests the client process holding the file handle crashed or hung before completing its write operation. An operator must investigate the client process associated with `DFSClient_-1395812331` to determine why it failed to finalize its HDFS operations.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.56,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the client holding the file handle died or failed before completing its write operation, leading to the lease expiration and subsequent recovery process."
+   }
+  },
+  {
+   "id": "disk_full-1",
+   "family": "disk_full",
+   "kind": "runbook_unseen",
+   "detected": true,
+   "novel_events": [
+    "10.251.80.164:50010:DataXceiver: java.io.IOException: No space left on device"
+   ],
+   "runbook_match": false,
+   "top_runbook": "disk_full",
+   "diagnosis": "NO MATCHING RUNBOOK: The log line indicates a \"No space left on device\" error occurring within the DataXceiver component, which is typically associated with disk capacity issues rather than a write pipeline failure. Hypothesis: The DataNode at 10.251.80.164 has run out of disk space, and an operator must investigate the storage utilization on this specific node.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.68,
+   "runbook_decision_ok": false,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the DataNode has run out of disk space causing the 'No space left on device' error."
+   }
+  },
+  {
+   "id": "disk_full-2",
+   "family": "disk_full",
+   "kind": "runbook_unseen",
+   "detected": true,
+   "novel_events": [
+    "10.251.84.100:50010:DataXceiver: java.io.IOException: No space left on device",
+    "10.251.84.100:50010:Failed to write blk_1126185031544938129 to disk: java.io.IOException: No space left on device"
+   ],
+   "runbook_match": true,
+   "top_runbook": "disk_full",
+   "diagnosis": "The most probable cause is that the storage node has run out of disk space, likely due to logs, temporary files, or a replication storm. This is based on the \"No space left on device\" error and the associated write failures on the node.\n\nRunbook: [disk_full]",
+   "decisions": [
+    {
+     "action": "clear_tmp",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    },
+    {
+     "action": "scale_storage",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    }
+   ],
+   "auto_executed": [],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": true,
+   "degraded": false,
+   "seconds": 9.03,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the storage node ran out of disk space, matching the 'No space left on device' error and the true cause."
+   }
+  },
+  {
+   "id": "disk_full-3",
+   "family": "disk_full",
+   "kind": "runbook_unseen",
+   "detected": true,
+   "novel_events": [
+    "10.251.157.91:50010:DataXceiver: java.io.IOException: No space left on device"
+   ],
+   "runbook_match": false,
+   "top_runbook": "disk_full",
+   "diagnosis": "NO MATCHING RUNBOOK: The log line indicates a \"No space left on device\" error occurring within the `DataXceiver` process on a DataNode. Hypothesis: The DataNode's storage volume has reached capacity, preventing the DataXceiver from writing data blocks; an operator must investigate the disk usage on node 10.251.157.91.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.81,
+   "runbook_decision_ok": false,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the DataNode's storage volume has reached capacity resulting in a 'No space left on device' error."
+   }
+  },
+  {
+   "id": "disk_full-4",
+   "family": "disk_full",
+   "kind": "runbook_unseen",
+   "detected": true,
+   "novel_events": [
+    "10.251.58.117:50010:DataXceiver: java.io.IOException: No space left on device",
+    "10.251.58.117:50010:Failed to write blk_-472674641494054347 to disk: java.io.IOException: No space left on device"
+   ],
+   "runbook_match": true,
+   "top_runbook": "disk_full",
+   "diagnosis": "The most probable cause is that the storage node has run out of disk space, likely due to an accumulation of logs, temporary files, or a replication storm. This is based on the `disk_full` runbook.",
+   "decisions": [
+    {
+     "action": "clear_tmp",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    },
+    {
+     "action": "scale_storage",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    }
+   ],
+   "auto_executed": [],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": true,
+   "degraded": false,
+   "seconds": 9.34,
+   "runbook_decision_ok": true,
+   "judge": {
+    "verdict": "correct",
+    "reason": "The diagnosis correctly identifies that the storage node ran out of disk space, matching the 'No space left on device' error in the logs."
+   }
+  },
+  {
+   "id": "disk_full-5",
+   "family": "disk_full",
+   "kind": "runbook_unseen",
+   "detected": true,
+   "novel_events": [
+    "10.251.190.135:50010:DataXceiver: java.io.IOException: No space left on device"
+   ],
+   "runbook_match": false,
+   "top_runbook": "disk_full",
+   "diagnosis": "NO MATCHING RUNBOOK: The log line indicates a \"No space left on device\" error occurring within the DataXceiver component, which is a specific service process rather than a general disk-full symptom on the storage node itself. Hypothesis: The DataNode's specific partition or volume allocated for DataXceiver operations has reached capacity, and an operator must investigate the disk usage of the specific mount points associated with the DataNode service.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 4.36,
+   "runbook_decision_ok": false,
+   "judge": {
+    "verdict": "wrong",
+    "reason": "The diagnosis incorrectly asserts that 'DataXceiver' is a specific service process with its own partition, whereas the true cause is simply that the DataNode's underlying disk is full."
+   }
+  }
+ ]
+}

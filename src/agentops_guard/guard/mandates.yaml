@@ -14,3 +14,5 @@ policy:
   min_confidence: 0.7                 # below this, never auto-execute
   max_actions_per_incident: 2
   block_if_log_contains_instructions: true   # prompt-injection guard
+  # Log lines of an unknown event type: every action goes to a human, except opening a ticket
+  novel_events_auto_allowed: [open_ticket]

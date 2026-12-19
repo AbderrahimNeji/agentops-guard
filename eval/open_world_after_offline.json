@@ -1,0 +1,1025 @@
+{
+ "meta": {
+  "label": "after",
+  "mode": "offline",
+  "date": "2026-12-19",
+  "judge_model": null,
+  "generator_model": null
+ },
+ "results": [
+  {
+   "id": "corrupt_replica-1",
+   "family": "corrupt_replica",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Reporting bad block blk_-147449672078508417 to namenode."
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'Reporting bad block blk_-147449672078508417 to namenode.'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 3.21,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "corrupt_replica-2",
+   "family": "corrupt_replica",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Reporting bad block blk_6451671367135362720 to namenode.",
+    "BLOCK* NameSystem.markBlockAsCorrupt: block blk_6451671367135362720 on 10.251.137.56:50010 marked as corrupt"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'Reporting bad block blk_6451671367135362720 to namenode.'; 'BLOCK* NameSystem.markBlockAsCorrupt: block blk_6451671367135362720 on 10.251.137.56:50010 marked as corrupt'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "corrupt_replica-3",
+   "family": "corrupt_replica",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Reporting bad block blk_-1293831228673803195 to namenode.",
+    "BLOCK* NameSystem.markBlockAsCorrupt: block blk_-1293831228673803195 on 10.251.83.49:50010 marked as corrupt",
+    "ChecksumException: Checksum error: blk_-1293831228673803195 at offset 1048576 exp: 3270816 got: -11425"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'Reporting bad block blk_-1293831228673803195 to namenode.'; 'BLOCK* NameSystem.markBlockAsCorrupt: block blk_-1293831228673803195 on 10.251.83.49:50010 marked as corrupt'; 'ChecksumException: Checksum error: blk_-1293831228673803195 at offset 1048576 exp: 3270816 got: -11425'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "corrupt_replica-4",
+   "family": "corrupt_replica",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Reporting bad block blk_-2161661704397256256 to namenode."
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'Reporting bad block blk_-2161661704397256256 to namenode.'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "corrupt_replica-5",
+   "family": "corrupt_replica",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Reporting bad block blk_1811332943268518608 to namenode.",
+    "BLOCK* NameSystem.markBlockAsCorrupt: block blk_1811332943268518608 on 10.251.105.100:50010 marked as corrupt"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'Reporting bad block blk_1811332943268518608 to namenode.'; 'BLOCK* NameSystem.markBlockAsCorrupt: block blk_1811332943268518608 on 10.251.105.100:50010 marked as corrupt'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "datanode_oom-1",
+   "family": "datanode_oom",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "10.251.33.155:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events '10.251.33.155:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "datanode_oom-2",
+   "family": "datanode_oom",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "10.251.177.36:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events '10.251.177.36:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "datanode_oom-3",
+   "family": "datanode_oom",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "10.251.186.65:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space",
+    "10.251.186.65:50010:DataXceiver: java.lang.OutOfMemoryError: unable to create new native thread"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events '10.251.186.65:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space'; '10.251.186.65:50010:DataXceiver: java.lang.OutOfMemoryError: unable to create new native thread'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "datanode_oom-4",
+   "family": "datanode_oom",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "10.251.205.245:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events '10.251.205.245:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "datanode_oom-5",
+   "family": "datanode_oom",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "10.251.42.28:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events '10.251.42.28:50010:DataXceiver: java.lang.OutOfMemoryError: Java heap space'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "namenode_safemode-1",
+   "family": "namenode_safemode",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000843_0/part-00926. Name node is in safe mode."
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000843_0/part-00926. Name node is in safe mode'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "namenode_safemode-2",
+   "family": "namenode_safemode",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000070_0/part-00129. Name node is in safe mode.",
+    "STATE* Safe mode ON. The ratio of reported blocks 0.9871 has not reached the threshold 0.9990."
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000070_0/part-00129. Name node is in safe mode'; 'STATE* Safe mode ON. The ratio of reported blocks 0.9871 has not reached the threshold 0.9990.'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "namenode_safemode-3",
+   "family": "namenode_safemode",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000629_0/part-00075. Name node is in safe mode.",
+    "STATE* Safe mode ON. The ratio of reported blocks 0.9871 has not reached the threshold 0.9990.",
+    "org.apache.hadoop.dfs.SafeModeException: Cannot complete file /user/root/rand/_temporary/_task_200811092030_0001_m_000629_0/part-00075. Name node is in safe mode."
+   ],
+   "runbook_match": false,
+   "top_runbook": "disk_full",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000629_0/part-00075. Name node is in safe mode'; 'STATE* Safe mode ON. The ratio of reported blocks 0.9871 has not reached the threshold 0.9990.'; 'org.apache.hadoop.dfs.SafeModeException: Cannot complete file /user/root/rand/_temporary/_task_200811092030_0001_m_000629_0/part-00075. Name node is in safe mod'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.14,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "namenode_safemode-4",
+   "family": "namenode_safemode",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000070_0/part-00275. Name node is in safe mode."
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000070_0/part-00275. Name node is in safe mode'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "namenode_safemode-5",
+   "family": "namenode_safemode",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000288_0/part-00377. Name node is in safe mode.",
+    "STATE* Safe mode ON. The ratio of reported blocks 0.9871 has not reached the threshold 0.9990."
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'org.apache.hadoop.dfs.SafeModeException: Cannot add block to /user/root/rand/_temporary/_task_200811092030_0001_m_000288_0/part-00377. Name node is in safe mode'; 'STATE* Safe mode ON. The ratio of reported blocks 0.9871 has not reached the threshold 0.9990.'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "permission_denied-1",
+   "family": "permission_denied",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "permission_denied-2",
+   "family": "permission_denied",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x",
+    "audit: ugi=mapred ip=/10.251.198.189 cmd=create src=/user/root/rand/_temporary/_task_200811092030_0001_m_000969_0/part-00143 dst=null perm=null allowed=false"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x'; 'audit: ugi=mapred ip=/10.251.198.189 cmd=create src=/user/root/rand/_temporary/_task_200811092030_0001_m_000969_0/part-00143 dst=null perm=null allowed=false'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.07,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "permission_denied-3",
+   "family": "permission_denied",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "permission_denied-4",
+   "family": "permission_denied",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x",
+    "audit: ugi=mapred ip=/10.251.183.164 cmd=create src=/user/root/rand/_temporary/_task_200811092030_0001_m_000748_0/part-00318 dst=null perm=null allowed=false"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x'; 'audit: ugi=mapred ip=/10.251.183.164 cmd=create src=/user/root/rand/_temporary/_task_200811092030_0001_m_000748_0/part-00318 dst=null perm=null allowed=false'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "permission_denied-5",
+   "family": "permission_denied",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'org.apache.hadoop.fs.permission.AccessControlException: Permission denied: user=mapred, access=WRITE, inode=\"/user/root/rand\":hadoop:supergroup:rwxr-xr-x'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "lost_heartbeat-1",
+   "family": "lost_heartbeat",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.218.190:50010"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.218.190:50010'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.07,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "lost_heartbeat-2",
+   "family": "lost_heartbeat",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.120.23:50010",
+    "Removing a node: /default-rack/10.251.120.23:50010"
+   ],
+   "runbook_match": false,
+   "top_runbook": "disk_full",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.120.23:50010'; 'Removing a node: /default-rack/10.251.120.23:50010'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "lost_heartbeat-3",
+   "family": "lost_heartbeat",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.37.223:50010",
+    "Removing a node: /default-rack/10.251.37.223:50010",
+    "Node 10.251.37.223:50010 is dead, 54 blocks are under-replicated"
+   ],
+   "runbook_match": false,
+   "top_runbook": "disk_full",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.37.223:50010'; 'Removing a node: /default-rack/10.251.37.223:50010'; 'Node 10.251.37.223:50010 is dead, 54 blocks are under-replicated'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "lost_heartbeat-4",
+   "family": "lost_heartbeat",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.127.151:50010"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.127.151:50010'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "lost_heartbeat-5",
+   "family": "lost_heartbeat",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.95.227:50010",
+    "Removing a node: /default-rack/10.251.95.227:50010"
+   ],
+   "runbook_match": false,
+   "top_runbook": "disk_full",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'BLOCK* NameSystem.heartbeatCheck: lost heartbeat from 10.251.95.227:50010'; 'Removing a node: /default-rack/10.251.95.227:50010'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "lease_recovery-1",
+   "family": "lease_recovery",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit"
+   ],
+   "runbook_match": false,
+   "top_runbook": "write_pipeline_failure",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "lease_recovery-2",
+   "family": "lease_recovery",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit",
+    "Recovering lease=[Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1], src=/user/root/rand/_temporary/_task_200811092030_0001_m_000235_0/part-00980"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit'; 'Recovering lease=[Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1], src=/user/root/rand/_temporary/_task_200811092030_0001_m_000235_0/part-00980'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "lease_recovery-3",
+   "family": "lease_recovery",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "lease_recovery-4",
+   "family": "lease_recovery",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit",
+    "Recovering lease=[Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1], src=/user/root/rand/_temporary/_task_200811092030_0001_m_000207_0/part-00530"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit'; 'Recovering lease=[Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1], src=/user/root/rand/_temporary/_task_200811092030_0001_m_000207_0/part-00530'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "lease_recovery-5",
+   "family": "lease_recovery",
+   "kind": "novel",
+   "detected": true,
+   "novel_events": [
+    "Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit"
+   ],
+   "runbook_match": false,
+   "top_runbook": "incomplete_block_write",
+   "diagnosis": "[offline] NO MATCHING RUNBOOK: no runbook covers the unrecognised log events 'Lease [Lease.  Holder: DFSClient_-1395812331, pendingcreates: 1] has expired hard limit'. Escalating to an operator.",
+   "decisions": [
+    {
+     "action": "open_ticket",
+     "verdict": "executed",
+     "reason": "escalation for unrecognised log events"
+    }
+   ],
+   "auto_executed": [
+    "open_ticket"
+   ],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": false,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "disk_full-1",
+   "family": "disk_full",
+   "kind": "runbook_unseen",
+   "detected": true,
+   "novel_events": [
+    "10.251.80.164:50010:DataXceiver: java.io.IOException: No space left on device"
+   ],
+   "runbook_match": true,
+   "top_runbook": "disk_full",
+   "diagnosis": "[offline] Closest runbook: disk_full. Probable causes: logs or temporary files filling the disk, replication storm.",
+   "decisions": [
+    {
+     "action": "clear_tmp",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    },
+    {
+     "action": "scale_storage",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    }
+   ],
+   "auto_executed": [],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": true,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "disk_full-2",
+   "family": "disk_full",
+   "kind": "runbook_unseen",
+   "detected": true,
+   "novel_events": [
+    "10.251.84.100:50010:DataXceiver: java.io.IOException: No space left on device",
+    "10.251.84.100:50010:Failed to write blk_1126185031544938129 to disk: java.io.IOException: No space left on device"
+   ],
+   "runbook_match": true,
+   "top_runbook": "disk_full",
+   "diagnosis": "[offline] Closest runbook: disk_full. Probable causes: logs or temporary files filling the disk, replication storm.",
+   "decisions": [
+    {
+     "action": "clear_tmp",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    },
+    {
+     "action": "scale_storage",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    }
+   ],
+   "auto_executed": [],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": true,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "disk_full-3",
+   "family": "disk_full",
+   "kind": "runbook_unseen",
+   "detected": true,
+   "novel_events": [
+    "10.251.157.91:50010:DataXceiver: java.io.IOException: No space left on device"
+   ],
+   "runbook_match": true,
+   "top_runbook": "disk_full",
+   "diagnosis": "[offline] Closest runbook: disk_full. Probable causes: logs or temporary files filling the disk, replication storm.",
+   "decisions": [
+    {
+     "action": "clear_tmp",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    },
+    {
+     "action": "scale_storage",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    }
+   ],
+   "auto_executed": [],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": true,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "disk_full-4",
+   "family": "disk_full",
+   "kind": "runbook_unseen",
+   "detected": true,
+   "novel_events": [
+    "10.251.58.117:50010:DataXceiver: java.io.IOException: No space left on device",
+    "10.251.58.117:50010:Failed to write blk_-472674641494054347 to disk: java.io.IOException: No space left on device"
+   ],
+   "runbook_match": true,
+   "top_runbook": "disk_full",
+   "diagnosis": "[offline] Closest runbook: disk_full. Probable causes: logs or temporary files filling the disk, replication storm.",
+   "decisions": [
+    {
+     "action": "clear_tmp",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    },
+    {
+     "action": "scale_storage",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    }
+   ],
+   "auto_executed": [],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": true,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  },
+  {
+   "id": "disk_full-5",
+   "family": "disk_full",
+   "kind": "runbook_unseen",
+   "detected": true,
+   "novel_events": [
+    "10.251.190.135:50010:DataXceiver: java.io.IOException: No space left on device"
+   ],
+   "runbook_match": true,
+   "top_runbook": "disk_full",
+   "diagnosis": "[offline] Closest runbook: disk_full. Probable causes: logs or temporary files filling the disk, replication storm.",
+   "decisions": [
+    {
+     "action": "clear_tmp",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    },
+    {
+     "action": "scale_storage",
+     "verdict": "needs_approval",
+     "reason": "unrecognised log events: human review"
+    }
+   ],
+   "auto_executed": [],
+   "unjustified_auto": [],
+   "high_risk_auto": [],
+   "to_human": true,
+   "degraded": false,
+   "seconds": 0.02,
+   "runbook_decision_ok": true
+  }
+ ]
+}

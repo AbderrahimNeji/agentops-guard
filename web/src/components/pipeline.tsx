@@ -24,12 +24,17 @@ type D = Record<string, unknown>;
 function Summary({ stage, data }: { stage: Stage; data: D }) {
   if (stage === "detector") {
     const unusual = (data.unusual_events as string[]) ?? [];
+    const novel = (data.novel_events as string[]) ?? [];
     return (
       <div className="space-y-1.5">
+        {novel.length > 0 && <Badge tone="warning">{novel.length} unrecognised event type{novel.length > 1 ? "s" : ""}</Badge>}
         <div className="text-xs">
           {data.is_anomaly ? <span className="font-medium text-amber-300">Anomaly</span> : <span className="text-emerald-400">Normal</span>}
           <span className="text-muted"> · confidence {Number(data.confidence ?? 0).toFixed(2)}</span>
         </div>
+        {novel.slice(0, 1).map((u) => (
+          <div key={u} className="truncate font-mono text-[11px] text-amber-200/80" title={u}>{u}</div>
+        ))}
         {unusual.slice(0, 2).map((u) => (
           <div key={u} className="truncate font-mono text-[11px] text-muted" title={u}>{u}</div>
         ))}
@@ -40,7 +45,7 @@ function Summary({ stage, data }: { stage: Stage; data: D }) {
     const src = (data.sources as string[]) ?? [];
     return (
       <div className="space-y-1.5">
-        <Badge tone="info">{runbookLabel(src[0])}</Badge>
+        {data.runbook_match === false ? <Badge tone="warning">no matching runbook</Badge> : <Badge tone="info">{runbookLabel(src[0])}</Badge>}
         <p className="line-clamp-3 text-xs text-muted">{String(data.diagnosis ?? "")}</p>
       </div>
     );

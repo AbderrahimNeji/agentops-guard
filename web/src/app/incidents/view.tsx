@@ -12,6 +12,7 @@ const FILTERS = [
   { key: "", label: "All incidents" },
   { key: "awaiting_approval", label: "Awaiting approval" },
   { key: "contained", label: "Contained" },
+  { key: "escalated", label: "Escalated" },
   { key: "resolved", label: "Resolved" },
 ];
 

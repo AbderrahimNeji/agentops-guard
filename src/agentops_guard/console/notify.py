@@ -27,11 +27,12 @@ TITLES = {
     "awaiting_approval": "Action waiting for an operator",
     "contained": "Incident contained: every proposed action was blocked",
     "failed": "Incident pipeline failed",
+    "escalated": "Unknown incident: no runbook covers it, a ticket was opened",
 }
 
 
 def _events() -> set[str]:
-    return {e.strip() for e in os.getenv("NOTIFY_EVENTS", "awaiting_approval,contained,failed").split(",") if e.strip()}
+    return {e.strip() for e in os.getenv("NOTIFY_EVENTS", "awaiting_approval,contained,failed,escalated").split(",") if e.strip()}
 
 
 def build_payload(inc: dict, fmt: str) -> dict:

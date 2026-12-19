@@ -23,9 +23,11 @@ class IncidentState(TypedDict, total=False):
     confidence: float
     unusual_events: list[str]  # non-routine log templates seen in the window
     missing_events: list[str]  # routine templates that never appeared
+    novel_events: list[str]    # lines matching no known HDFS event type (open-set guard)
     # Diagnostic
     diagnosis: str
     sources: list[str]
+    runbook_match: bool       # False: no runbook explains the evidence -> escalate to a human
     # Action
     proposed_actions: list[ProposedAction]
     suppressed_actions: list[str]   # in: "runbook:action" keys operators keep rejecting

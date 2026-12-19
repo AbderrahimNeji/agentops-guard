@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import {
-  AlertTriangle, Ban, CheckCircle2, CircleDashed, Clock, Loader2, ShieldAlert, ShieldCheck, XCircle,
+  AlertTriangle, Ban, CheckCircle2, CircleDashed, Clock, Loader2, ShieldAlert, Siren, ShieldCheck, XCircle,
 } from "lucide-react";
 import type { ActionStatus, IncidentStatus } from "@/lib/api";
 
@@ -73,6 +73,7 @@ const INCIDENT: Record<IncidentStatus, [Tone, React.ElementType, string]> = {
   resolved: ["good", ShieldCheck, "Resolved"],
   awaiting_approval: ["warning", Clock, "Awaiting approval"],
   contained: ["critical", ShieldAlert, "Contained"],
+  escalated: ["warning", Siren, "Escalated: unknown incident"],
   failed: ["critical", XCircle, "Failed"],
 };
 

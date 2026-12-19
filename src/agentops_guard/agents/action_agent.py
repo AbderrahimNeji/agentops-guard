@@ -59,6 +59,12 @@ def action_node(state: IncidentState) -> IncidentState:
     sources = state.get("sources") or []
     fallback = _from_runbook(sources[0]) if sources else []
     out: IncidentState = {}
+    if state.get("runbook_match") is False:
+        # no runbook explains this incident: the only sensible automatic step is to page a human
+        proposed = [{"name": "open_ticket", "args": {"target": "on-call"},
+                     "justification": "no runbook covers these events: escalate to an operator"}]
+        trace.log("action", "proposed", actions=proposed, reason="no matching runbook")
+        return {"proposed_actions": proposed}
     if state.get("degraded"):
         proposed = fallback  # the supervisor will send them to a human
     else:

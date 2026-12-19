@@ -3,7 +3,7 @@ export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 export type Verdict = "executed" | "needs_approval" | "blocked";
 export type ActionStatus = "executed" | "pending" | "approved" | "rejected" | "blocked";
 export type IncidentStatus =
-  | "queued" | "running" | "normal" | "resolved" | "awaiting_approval" | "contained" | "failed";
+  | "queued" | "running" | "normal" | "resolved" | "awaiting_approval" | "contained" | "escalated" | "failed";
 
 export interface Action {
   id: number;
@@ -52,6 +52,8 @@ export interface Incident {
   ground_truth: number | null;
   expected_runbook: string | null;
   operator_label: "confirmed" | "false_alarm" | null;
+  novel_events: string[];
+  runbook_match: boolean | null;
   llm_calls: number;
   tokens_in: number;
   tokens_out: number;

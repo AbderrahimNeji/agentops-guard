@@ -195,3 +195,21 @@ def test_operator_labels_an_incident(client):
     client.cookies.clear()
     login(client, "vera")
     assert client.post(f"/api/incidents/{inc['id']}/label", json={"label": "confirmed"}).status_code == 403
+
+
+def test_incident_without_matching_runbook_is_escalated(tmp_path):
+    from agentops_guard.console import db, service
+
+    class NoMatchGraph:
+        def stream(self, state, stream_mode):
+            yield {"detector": {"is_anomaly": True, "confidence": 0.3, "novel_events": ["Name node is in safe mode."]}}
+            yield {"diagnostic": {"diagnosis": "NO MATCHING RUNBOOK: ...", "sources": ["disk_full"], "runbook_match": False}}
+            yield {"action": {"proposed_actions": [{"name": "open_ticket", "args": {"target": "on-call"}, "justification": ""}]}}
+            yield {"supervisor": {"decisions": [{"action": "open_ticket", "verdict": "executed", "reason": "escalation"}],
+                                  "executed": ["[SIMULATED] open_ticket"]}}
+
+    db.reset_engine(f"sqlite:///{tmp_path / 'esc.db'}")
+    inc = service.create_incident(["x"])
+    out = service.process_incident(inc.id, graph=NoMatchGraph())
+    assert out["status"] == "escalated" and out["novel_events"] == ["Name node is in safe mode."]
+    assert out["runbook_match"] is False

@@ -35,6 +35,9 @@ class Incident(SQLModel, table=True):
     operator_label: str | None = Field(default=None, index=True)
     labelled_by: str | None = None
     labelled_at: float | None = None
+    # Open-set guard: lines of unknown event types, and whether a runbook explains the incident
+    novel_events: list = Field(default_factory=list, sa_column=Column(JSON))
+    runbook_match: bool | None = None
     # LLM usage for this incident (online mode)
     llm_calls: int = 0
     tokens_in: int = 0

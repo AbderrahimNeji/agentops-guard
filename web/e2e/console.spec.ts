@@ -102,3 +102,18 @@ test("operators' repeated rejections stop the agents from proposing that action"
   await expect(pipeline.getByText("dropped (operator feedback)")).toBeVisible();
   await expect(pipeline.getByText("needs approval")).toHaveCount(0);
 });
+
+test("an unknown failure is not dropped: no runbook claimed, a ticket opened, the incident escalated", async ({ page }) => {
+  await signIn(page, "e2e-operator");
+  await inject(page, "Unknown failure");
+  const pipeline = page.getByRole("list", { name: "Agent pipeline" });
+  await expect(pipeline.getByText("no matching runbook", { exact: true })).toBeVisible();
+  await expect(pipeline.getByText(/unrecognised event type/)).toBeVisible();
+
+  await page.goto("/incidents");
+  await page.getByRole("tab", { name: "Escalated" }).click();
+  const href = await page.locator("tbody a").first().getAttribute("href");
+  await page.goto(href!);
+  await expect(page.getByText(/Name node is in safe mode/).first()).toBeVisible();
+  await expect(page.getByText("None matches")).toBeVisible();
+});
