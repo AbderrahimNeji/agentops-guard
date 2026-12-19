@@ -230,18 +230,20 @@ docker compose up --build # after `make train`: console :3000, API :8000, Postgr
 `.env.example` lists the settings, including demo accounts in `AUTH_USERS` for local use
 (change them, and `AUTH_SECRET`, before exposing the console).
 
-### Online demo (Hugging Face Spaces)
+### Single-container image
 
-`deploy/hf/` builds one container (API + console on port 7860, detector trained during
-the build, offline LLM mode unless a `GEMINI_API_KEY` secret is set, public operator and
-viewer demo accounts, no admin). To publish it, create a Docker Space on your Hugging Face
-account, clone it, then:
+There is no hosted demo: the GIF at the top shows the console. `deploy/hf/` builds one
+image for any Docker host (API and console on port 7860, detector trained during the
+build, offline LLM mode unless `GEMINI_API_KEY` is set, operator and viewer demo
+accounts, no admin). It was built and checked locally (health, login, live stream):
 
 ```bash
-deploy/hf/prepare_space.sh ../your-space   # copies the repo + the Space Dockerfile and README
+docker build -f deploy/hf/Dockerfile -t agentops-guard-demo .
+docker run -p 7860:7860 agentops-guard-demo   # http://localhost:7860
 ```
 
-and commit and push from that folder.
+`deploy/hf/prepare_space.sh` assembles the folder for a Hugging Face Docker Space (Docker
+Spaces require a paid PRO account).
 
 CI (GitHub Actions) downloads the data, trains the detector, runs the unit and API tests
 and the offline evaluation, lints, type-checks and builds the console, then runs the
