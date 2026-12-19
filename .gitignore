@@ -11,3 +11,4 @@ models/*.joblib
 traces/*.jsonl
 mlflow.db
 console.db
+web/demo/*.mp4
