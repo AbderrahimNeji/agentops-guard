@@ -1,4 +1,4 @@
-.PHONY: setup data train api console eval test e2e mcp db-upgrade db-revision
+.PHONY: retrain setup data train api console eval test e2e mcp db-upgrade db-revision
 
 setup:            ## Create venv + install deps
 	python3 -m venv .venv && .venv/bin/pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
@@ -8,6 +8,9 @@ data:             ## Download LogHub HDFS sample + labels
 
 train:            ## CRISP-DM: prepare data, train + compare models, log to MLflow
 	PYTHONPATH=src .venv/bin/python -m agentops_guard.ml.train
+
+retrain:          ## Retrain the detector with operator labels from the console (add PROMOTE=1 to deploy)
+	PYTHONPATH=src .venv/bin/python -m agentops_guard.ml.feedback_retrain $(if $(PROMOTE),--promote,)
 
 api:              ## Run the FastAPI service on :8000
 	PYTHONPATH=src .venv/bin/uvicorn agentops_guard.api.main:app --reload

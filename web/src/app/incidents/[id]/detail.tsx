@@ -3,13 +3,14 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
-import { ArrowLeft, BookOpen, FileClock, ListChecks, Terminal } from "lucide-react";
+import { ArrowLeft, BookOpen, FileClock, ListChecks, Terminal, ThumbsDown, ThumbsUp } from "lucide-react";
 import { DecisionForm } from "@/components/decision-form";
 import {
   ActionStatusBadge, Badge, Card, CardHeader, IncidentStatusBadge, Kpi, RiskBadge, Skeleton,
   actionLabel, fmtDateTime, fmtMs, fmtTime, runbookLabel,
 } from "@/components/ui";
 import { api, type Incident } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { useLiveRefresh } from "@/lib/live";
 
 export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -43,6 +44,7 @@ export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) 
         <IncidentStatusBadge status={inc.status} />
         {inc.degraded && <Badge tone="warning">degraded mode</Badge>}
         <span className="text-xs text-muted">{fmtDateTime(inc.created_at)} · source {inc.source} · LLM {inc.mode ?? "–"}</span>
+        <LabelControl inc={inc} onDone={load} />
       </div>
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -84,6 +86,12 @@ export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) 
               subtitle="Low risk within mandate runs automatically; anything else waits for a human or is blocked" />
             <ul className="divide-y divide-line">
               {(inc.actions ?? []).length === 0 && <li className="px-5 py-6 text-sm text-muted">No action proposed.</li>}
+              {inc.suppressed_actions.length > 0 && (
+                <li className="px-5 py-3 text-xs text-muted">
+                  Not proposed because operators kept rejecting it for this runbook:{" "}
+                  {inc.suppressed_actions.map((a) => <Badge key={a}>{a}</Badge>)}
+                </li>
+              )}
               {(inc.actions ?? []).map((a) => (
                 <li key={a.id} className="space-y-2.5 px-5 py-4">
                   <div className="flex flex-wrap items-center gap-2">
@@ -143,11 +151,46 @@ export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) 
   );
 }
 
+function LabelControl({ inc, onDone }: { inc: Incident; onDone: () => void }) {
+  const { can } = useAuth();
+  const [busy, setBusy] = useState(false);
+  if (!inc.is_anomaly && !inc.operator_label) return null;
+  async function set(label: "confirmed" | "false_alarm") {
+    setBusy(true);
+    try {
+      await api.label(inc.id, label);
+      onDone();
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="ml-auto flex items-center gap-2">
+      {inc.operator_label && (
+        <Badge tone={inc.operator_label === "confirmed" ? "warning" : "neutral"}>
+          {inc.operator_label === "confirmed" ? "Confirmed incident" : "False alarm"} · {inc.labelled_by}
+        </Badge>
+      )}
+      {can("operator") && (
+        <>
+          <button disabled={busy} onClick={() => set("confirmed")} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-panel-2 px-2.5 text-xs hover:bg-zinc-800">
+            <ThumbsUp className="h-3.5 w-3.5" aria-hidden /> Confirm incident
+          </button>
+          <button disabled={busy} onClick={() => set("false_alarm")} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-panel-2 px-2.5 text-xs hover:bg-zinc-800">
+            <ThumbsDown className="h-3.5 w-3.5" aria-hidden /> False alarm
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 function describe(d: Record<string, unknown>) {
   if (d.decisions) return ` · ${(d.decisions as { action: string; verdict: string }[]).map((x) => `${x.action}: ${x.verdict}`).join(", ")}`;
   if (d.proposed_actions) return ` · ${(d.proposed_actions as { name: string }[]).map((x) => x.name).join(", ")}`;
   if (d.sources) return ` · ${runbookLabel((d.sources as string[])[0])}`;
   if (d.is_anomaly !== undefined) return ` · ${d.is_anomaly ? "anomaly" : "normal"} (${Number(d.confidence ?? 0).toFixed(2)})`;
+  if (d.label) return ` · ${String(d.label).replace("_", " ")}`;
   if (d.action) return ` · ${d.action}${d.comment ? ` – “${d.comment}”` : ""}`;
   if (d.status) return ` · ${String(d.status).replaceAll("_", " ")}`;
   return "";

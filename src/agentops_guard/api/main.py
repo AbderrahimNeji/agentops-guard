@@ -41,6 +41,10 @@ class Decision(BaseModel):
     comment: str = Field(default="", max_length=500)
 
 
+class LabelIn(BaseModel):
+    label: str = Field(pattern=r"^(confirmed|false_alarm)$")
+
+
 class Login(BaseModel):
     username: str = Field(min_length=1, max_length=80)
     password: str = Field(min_length=1, max_length=200)
@@ -158,6 +162,24 @@ def get_incident(incident_id: str) -> dict:
     d = service.incident_dict(inc, acts)
     d["audit"] = [e.model_dump() for e in audit]
     return d
+
+
+@app.post("/api/incidents/{incident_id}/label")
+def label_incident(incident_id: str, body: LabelIn, u: User = Depends(auth.operator)) -> dict:
+    try:
+        return service.label_incident(incident_id, body.label, u.username)
+    except LookupError:
+        raise HTTPException(404, "incident not found")
+    except service.ApprovalError as e:
+        raise HTTPException(409, str(e))
+
+
+@app.get("/api/feedback", dependencies=[Depends(auth.viewer)])
+def feedback() -> dict:
+    from agentops_guard.console import feedback as fb
+    min_n, max_rate = fb._thresholds()
+    return {"actions": fb.action_stats(), "labels": fb.label_counts(),
+            "rule": {"min_decisions": min_n, "max_approval_rate": max_rate}}
 
 
 # ---------------------------------------------------------------- approvals

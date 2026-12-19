@@ -47,10 +47,16 @@ function Summary({ stage, data }: { stage: Stage; data: D }) {
   }
   if (stage === "action") {
     const acts = (data.proposed_actions as { name: string; args?: { target?: string } }[]) ?? [];
+    const dropped = (data.feedback_suppressed as string[]) ?? [];
     return (
       <ul className="space-y-1">
         {acts.map((a, i) => (
           <li key={i} className="truncate font-mono text-[11px]" title={a.name}>{a.name}({a.args?.target ?? ""})</li>
+        ))}
+        {dropped.map((d) => (
+          <li key={d} className="truncate text-[11px] text-muted" title="Operators kept rejecting this action for this runbook">
+            <span className="font-mono line-through">{d}</span> · dropped (operator feedback)
+          </li>
         ))}
       </ul>
     );

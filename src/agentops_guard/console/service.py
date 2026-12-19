@@ -28,7 +28,7 @@ def incident_dict(inc: Incident, actions: list[ActionRecord] | None = None) -> d
 def _step_summary(node: str, update: dict) -> dict:
     keys = {"detector": ["is_anomaly", "confidence", "unusual_events", "missing_events", "degraded"],
             "diagnostic": ["diagnosis", "sources", "degraded"],
-            "action": ["proposed_actions", "degraded"],
+            "action": ["proposed_actions", "feedback_suppressed", "degraded"],
             "supervisor": ["decisions", "executed"]}[node]
     return {k: update[k] for k in keys if k in update}
 
@@ -58,8 +58,9 @@ def process_incident(incident_id: str, graph=None) -> dict:
         s.commit()
     bus.publish("incident.running", incident_id=incident_id, mode=inc.mode)
 
+    from agentops_guard.console.feedback import suppressed_actions
     state = {"incident_id": incident_id, "log_lines": inc.log_lines, "mode": inc.mode,
-             "degraded": False, "errors": []}
+             "degraded": False, "errors": [], "suppressed_actions": suppressed_actions()}
     steps, t0, last = [], time.perf_counter(), time.perf_counter()
     try:
         for chunk in (graph or _graph()).stream(state, stream_mode="updates"):
@@ -96,6 +97,7 @@ def process_incident(incident_id: str, graph=None) -> dict:
         inc.missing_events = state.get("missing_events") or []
         inc.errors = state.get("errors") or []
         inc.steps = steps
+        inc.suppressed_actions = state.get("feedback_suppressed") or []
         inc.latency_ms = round((time.perf_counter() - t0) * 1000, 1)
         actions = []
         results = iter(state.get("executed") or [])
@@ -175,6 +177,23 @@ def decide_action(action_id: int, approve: bool, operator: str, comment: str = "
     out = a.model_dump()
     bus.publish("action.decided", action=out, incident_status=inc.status)
     return out
+
+
+def label_incident(incident_id: str, label: str, operator: str) -> dict:
+    if label not in ("confirmed", "false_alarm"):
+        raise ApprovalError("label must be 'confirmed' or 'false_alarm'")
+    with session() as s:
+        inc = s.get(Incident, incident_id)
+        if inc is None:
+            raise LookupError(incident_id)
+        if inc.status in ("queued", "running"):
+            raise ApprovalError("incident is still being processed")
+        inc.operator_label, inc.labelled_by, inc.labelled_at = label, operator, time.time()
+        s.add(inc)
+        _audit(s, incident_id, f"operator:{operator}", "incident_labelled", label=label)
+        s.commit()
+    bus.publish("incident.labelled", incident_id=incident_id, label=label)
+    return incident_dict(inc)
 
 
 # ---------------------------------------------------------------- metrics

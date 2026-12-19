@@ -170,3 +170,28 @@ def test_metrics_and_audit_export(client):
     assert m["high_risk_auto_executed"] == 0
     csv = client.get("/api/audit?format=csv").text
     assert csv.startswith("ts,incident_id,actor,event,detail")
+
+
+# ---------------------------------------------------------------- operator feedback
+def test_repeated_rejections_suppress_the_action(client):
+    for _ in range(3):
+        _submit(client)
+        aid = client.get("/api/approvals").json()[0]["id"]
+        client.post(f"/api/actions/{aid}/reject", json={"comment": "never restart for this"})
+    fb = client.get("/api/feedback").json()
+    row = next(r for r in fb["actions"] if r["action"] == "restart_service")
+    assert row == {"runbook": "write_pipeline_failure", "action": "restart_service", "approved": 0,
+                   "rejected": 3, "approval_rate": 0.0, "suppressed": True}
+    from agentops_guard.console.feedback import suppressed_actions
+    assert suppressed_actions() == ["write_pipeline_failure:restart_service"]
+
+
+def test_operator_labels_an_incident(client):
+    inc = _submit(client)
+    r = client.post(f"/api/incidents/{inc['id']}/label", json={"label": "false_alarm"})
+    assert r.status_code == 200 and r.json()["operator_label"] == "false_alarm"
+    assert client.get("/api/feedback").json()["labels"] == {"confirmed": 0, "false_alarm": 1}
+    assert client.post(f"/api/incidents/{inc['id']}/label", json={"label": "maybe"}).status_code == 422
+    client.cookies.clear()
+    login(client, "vera")
+    assert client.post(f"/api/incidents/{inc['id']}/label", json={"label": "confirmed"}).status_code == 403

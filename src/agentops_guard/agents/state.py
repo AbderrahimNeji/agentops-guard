@@ -28,6 +28,8 @@ class IncidentState(TypedDict, total=False):
     sources: list[str]
     # Action
     proposed_actions: list[ProposedAction]
+    suppressed_actions: list[str]   # in: "runbook:action" keys operators keep rejecting
+    feedback_suppressed: list[str]  # out: actions dropped for this incident because of that feedback
     # Supervisor
     decisions: list[SupervisorDecision]
     executed: list[str]

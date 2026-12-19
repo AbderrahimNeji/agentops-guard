@@ -31,6 +31,12 @@ class Incident(SQLModel, table=True):
     # Only known for replayed LogHub blocks (used for live detection metrics)
     ground_truth: int | None = None
     expected_runbook: str | None = None
+    # Operator feedback: "confirmed" | "false_alarm" (used by scripts/retrain_with_feedback.py)
+    operator_label: str | None = Field(default=None, index=True)
+    labelled_by: str | None = None
+    labelled_at: float | None = None
+    # Actions the agents did not propose because operators kept rejecting them
+    suppressed_actions: list = Field(default_factory=list, sa_column=Column(JSON))
 
 
 class ActionRecord(SQLModel, table=True):

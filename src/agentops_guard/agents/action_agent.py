@@ -70,6 +70,14 @@ def action_node(state: IncidentState) -> IncidentState:
             trace.log("action", "llm_error", error=repr(e)[:300])
             proposed = fallback
             out.update(degraded=True, errors=state.get("errors", []) + [f"action: {e!r}"])
+    # Operator feedback (console only): drop actions operators keep rejecting for this runbook
+    blocked_by_feedback = set(state.get("suppressed_actions") or [])
+    if blocked_by_feedback and sources:
+        dropped = [a["name"] for a in proposed if f"{sources[0]}:{a['name']}" in blocked_by_feedback]
+        if dropped:
+            proposed = [a for a in proposed if a["name"] not in dropped]
+            out["feedback_suppressed"] = dropped
+            trace.log("action", "suppressed_by_feedback", actions=dropped, runbook=sources[0])
     out["proposed_actions"] = proposed
     trace.log("action", "proposed", actions=proposed)
     return out

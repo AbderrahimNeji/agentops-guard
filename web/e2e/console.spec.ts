@@ -81,3 +81,24 @@ test("dashboard reports the guard metrics", async ({ page }) => {
   await expect(tile.getByText("0", { exact: true })).toBeVisible();
   await expect(page.getByText("Blocked by the guard")).toBeVisible();
 });
+
+test("operators' repeated rejections stop the agents from proposing that action", async ({ page }) => {
+  await signIn(page, "e2e-operator");
+  for (let i = 0; i < 3; i++) {
+    await page.goto("/");
+    await inject(page, "Write pipeline failure");
+    await expect(page.getByRole("list", { name: "Agent pipeline" }).getByText("needs approval")).toBeVisible();
+    await page.goto("/approvals");
+    await page.getByLabel("Comment").first().fill("do not restart for this runbook");
+    await page.getByRole("button", { name: "Reject" }).first().click();
+    await expect(page.getByText("Nothing waiting for a human")).toBeVisible();
+  }
+  await page.goto("/policy");
+  await expect(page.getByText("no longer proposed", { exact: true })).toBeVisible();
+
+  await page.goto("/");
+  await inject(page, "Write pipeline failure");
+  const pipeline = page.getByRole("list", { name: "Agent pipeline" });
+  await expect(pipeline.getByText("dropped (operator feedback)")).toBeVisible();
+  await expect(pipeline.getByText("needs approval")).toHaveCount(0);
+});

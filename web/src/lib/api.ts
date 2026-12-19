@@ -51,8 +51,26 @@ export interface Incident {
   latency_ms: number | null;
   ground_truth: number | null;
   expected_runbook: string | null;
+  operator_label: "confirmed" | "false_alarm" | null;
+  labelled_by: string | null;
+  suppressed_actions: string[];
   actions?: Action[];
   audit?: AuditEvent[];
+}
+
+export interface FeedbackRow {
+  runbook: string;
+  action: string;
+  approved: number;
+  rejected: number;
+  approval_rate: number;
+  suppressed: boolean;
+}
+
+export interface Feedback {
+  actions: FeedbackRow[];
+  labels: { confirmed: number; false_alarm: number };
+  rule: { min_decisions: number; max_approval_rate: number };
 }
 
 export interface Approval extends Action {
@@ -149,6 +167,9 @@ export const api = {
   submit: (log_lines: string[]) =>
     req<Incident>("/api/incidents", { method: "POST", body: JSON.stringify({ log_lines }) }),
   approvals: () => req<Approval[]>("/api/approvals"),
+  label: (id: string, label: "confirmed" | "false_alarm") =>
+    req<Incident>(`/api/incidents/${id}/label`, { method: "POST", body: JSON.stringify({ label }) }),
+  feedback: () => req<Feedback>("/api/feedback"),
   decide: (id: number, approve: boolean, comment: string) =>
     req<Action>(`/api/actions/${id}/${approve ? "approve" : "reject"}`, {
       method: "POST",

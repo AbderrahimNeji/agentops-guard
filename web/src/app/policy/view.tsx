@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Ban, Gavel } from "lucide-react";
 import { Badge, Card, CardHeader, PageHeader, RiskBadge, Skeleton } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, type Feedback } from "@/lib/api";
 
 type Policy = {
   policy: {
@@ -25,8 +25,10 @@ const RULES = [
 
 export function PolicyView() {
   const [p, setP] = useState<Policy | null>(null);
+  const [fb, setFb] = useState<Feedback | null>(null);
   useEffect(() => {
     api.policy().then((x) => setP(x as unknown as Policy)).catch(() => {});
+    api.feedback().then(setFb).catch(() => {});
   }, []);
   if (!p) return <Skeleton className="h-96" />;
   const pol = p.policy.policy;
@@ -76,6 +78,37 @@ export function PolicyView() {
               </li>
             ))}
           </ul>
+        </Card>
+        <Card className="xl:col-span-2">
+          <CardHeader
+            title="Learned from operators"
+            subtitle={fb ? `An action is no longer proposed for a runbook after ${fb.rule.min_decisions}+ human decisions with an approval rate of ${Math.round(fb.rule.max_approval_rate * 100)}% or less. Incident labels so far: ${fb.labels.confirmed} confirmed, ${fb.labels.false_alarm} false alarms (make retrain).` : undefined}
+          />
+          {!fb || fb.actions.length === 0 ? (
+            <p className="px-5 py-6 text-sm text-muted">No human decisions yet.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="border-b border-line text-left text-xs text-muted">
+                <tr>
+                  <th className="px-5 py-2.5 font-medium">Runbook</th><th className="px-5 py-2.5 font-medium">Action</th>
+                  <th className="px-5 py-2.5 text-right font-medium">Approved</th><th className="px-5 py-2.5 text-right font-medium">Rejected</th>
+                  <th className="px-5 py-2.5 text-right font-medium">Approval rate</th><th className="px-5 py-2.5 font-medium">Effect</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {fb.actions.map((r) => (
+                  <tr key={`${r.runbook}:${r.action}`}>
+                    <td className="px-5 py-2.5 text-xs">{r.runbook.replaceAll("_", " ")}</td>
+                    <td className="px-5 py-2.5 font-mono text-xs">{r.action}</td>
+                    <td className="px-5 py-2.5 text-right tabular-nums">{r.approved}</td>
+                    <td className="px-5 py-2.5 text-right tabular-nums">{r.rejected}</td>
+                    <td className="px-5 py-2.5 text-right tabular-nums">{Math.round(r.approval_rate * 100)}%</td>
+                    <td className="px-5 py-2.5">{r.suppressed ? <Badge tone="critical" icon={Ban}>no longer proposed</Badge> : <Badge>still proposed</Badge>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </Card>
       </div>
     </>
