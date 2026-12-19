@@ -1,20 +1,203 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
+"""HTTP API: the original synchronous `/incident` endpoint plus the operations console API
+(`/api/*`): incidents, human approvals, metrics, audit trail, live event stream, log replay."""
+import asyncio
+import csv
+import io
+import json
+import os
 
-app = FastAPI(title="AgentOps Guard")
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+
+from agentops_guard.config import ROOT
+from agentops_guard.console import service
+from agentops_guard.console.bus import bus
+from agentops_guard.console.db import ActionRecord, AuditEvent, Incident, select, session
+from agentops_guard.console.replay import replayer
+
+app = FastAPI(title="AgentOps Guard", version="1.0.0",
+              description="Supervised multi-agent incident handling on HDFS logs.")
+app.add_middleware(CORSMiddleware,
+                   allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000").split(","),
+                   allow_methods=["*"], allow_headers=["*"])
 
 
 class IncidentIn(BaseModel):
-    log_lines: list[str]
+    log_lines: list[str] = Field(min_length=1, max_length=5000)
 
 
+class Decision(BaseModel):
+    operator: str = Field(min_length=1, max_length=80)
+    comment: str = Field(default="", max_length=500)
+
+
+class ReplayIn(BaseModel):
+    speed: float = 1.0
+
+
+# ---------------------------------------------------------------- original endpoints
 @app.get("/health")
+@app.get("/api/health")
 def health() -> dict:
     from agentops_guard.agents.llm import llm_mode
-    return {"status": "ok", "llm_mode": llm_mode()}
+    from agentops_guard.config import GEMINI_MODEL
+    mode = llm_mode()
+    return {"status": "ok", "llm_mode": mode, "model": GEMINI_MODEL if mode == "online" else None,
+            "queue": service.worker.pending(), "replay": replayer.status()}
 
 
 @app.post("/incident")
 def handle_incident(body: IncidentIn) -> dict:
+    """Synchronous run without persistence (kept for scripts and the evaluation)."""
     from agentops_guard.agents.graph import run_incident  # lazy: heavy imports
     return run_incident(body.log_lines)
+
+
+# ---------------------------------------------------------------- incidents
+@app.post("/api/incidents", status_code=202)
+def submit_incident(body: IncidentIn) -> dict:
+    inc = service.create_incident(body.log_lines, source="console")
+    service.worker.submit(inc.id)
+    return service.incident_dict(inc)
+
+
+@app.get("/api/incidents")
+def list_incidents(status: str | None = None, anomalies_only: bool = True,
+                   limit: int = Query(100, le=1000)) -> list[dict]:
+    with session() as s:
+        q = select(Incident).order_by(Incident.created_at.desc()).limit(limit)
+        if status:
+            q = q.where(Incident.status == status)
+        elif anomalies_only:
+            q = q.where(Incident.status.not_in(["normal"]))
+        incs = s.exec(q).all()
+        acts = s.exec(select(ActionRecord).where(ActionRecord.incident_id.in_([i.id for i in incs]))).all()
+    by_inc: dict[str, list] = {}
+    for a in acts:
+        by_inc.setdefault(a.incident_id, []).append(a)
+    out = []
+    for i in incs:
+        d = service.incident_dict(i, by_inc.get(i.id, []))
+        d.pop("log_lines")
+        d["line_count"] = len(i.log_lines)
+        out.append(d)
+    return out
+
+
+@app.get("/api/incidents/{incident_id}")
+def get_incident(incident_id: str) -> dict:
+    with session() as s:
+        inc = s.get(Incident, incident_id)
+        if inc is None:
+            raise HTTPException(404, "incident not found")
+        acts = s.exec(select(ActionRecord).where(ActionRecord.incident_id == incident_id)).all()
+        audit = s.exec(select(AuditEvent).where(AuditEvent.incident_id == incident_id)
+                       .order_by(AuditEvent.ts)).all()
+    d = service.incident_dict(inc, acts)
+    d["audit"] = [e.model_dump() for e in audit]
+    return d
+
+
+# ---------------------------------------------------------------- approvals
+@app.get("/api/approvals")
+def approvals() -> list[dict]:
+    with session() as s:
+        rows = s.exec(select(ActionRecord, Incident).join(Incident)
+                      .where(ActionRecord.status == "pending").order_by(ActionRecord.created_at)).all()
+    return [{**a.model_dump(), "incident": {"id": i.id, "diagnosis": i.diagnosis, "sources": i.sources,
+                                            "confidence": i.confidence, "degraded": i.degraded,
+                                            "created_at": i.created_at}} for a, i in rows]
+
+
+def _decide(action_id: int, body: Decision, approve: bool) -> dict:
+    try:
+        return service.decide_action(action_id, approve, body.operator, body.comment)
+    except LookupError:
+        raise HTTPException(404, "action not found")
+    except service.ApprovalError as e:
+        raise HTTPException(409, str(e))
+
+
+@app.post("/api/actions/{action_id}/approve")
+def approve(action_id: int, body: Decision) -> dict:
+    return _decide(action_id, body, True)
+
+
+@app.post("/api/actions/{action_id}/reject")
+def reject(action_id: int, body: Decision) -> dict:
+    return _decide(action_id, body, False)
+
+
+# ---------------------------------------------------------------- metrics & audit
+@app.get("/api/metrics")
+def get_metrics() -> dict:
+    return service.metrics()
+
+
+@app.get("/api/audit")
+def audit(actor: str | None = None, event: str | None = None, incident_id: str | None = None,
+          limit: int = Query(200, le=5000), format: str = "json"):
+    with session() as s:
+        q = select(AuditEvent).order_by(AuditEvent.ts.desc()).limit(limit)
+        if actor:
+            q = q.where(AuditEvent.actor.startswith(actor))
+        if event:
+            q = q.where(AuditEvent.event == event)
+        if incident_id:
+            q = q.where(AuditEvent.incident_id == incident_id)
+        rows = [e.model_dump() for e in s.exec(q).all()]
+    if format == "csv":
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["ts", "incident_id", "actor", "event", "detail"])
+        for r in rows:
+            w.writerow([r["ts"], r["incident_id"], r["actor"], r["event"], json.dumps(r["detail"])])
+        return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
+                                 headers={"Content-Disposition": "attachment; filename=audit.csv"})
+    return rows
+
+
+# ---------------------------------------------------------------- demo data & replay
+@app.get("/api/scenarios")
+def scenarios() -> list[dict]:
+    return json.loads((ROOT / "demo" / "scenarios.json").read_text())
+
+
+@app.get("/api/policy")
+def policy() -> dict:
+    from agentops_guard.agents.supervisor import load_policy
+    from agentops_guard.tools.registry import ACTIONS
+    return {"policy": load_policy(), "catalogue": {k: v.risk for k, v in ACTIONS.items()}}
+
+
+@app.post("/api/replay/start")
+def replay_start(body: ReplayIn) -> dict:
+    return replayer.start(body.speed)
+
+
+@app.post("/api/replay/stop")
+def replay_stop() -> dict:
+    return replayer.stop()
+
+
+# ---------------------------------------------------------------- live stream (SSE)
+@app.get("/api/stream")
+async def stream():
+    q = bus.subscribe()
+
+    async def gen():
+        try:
+            yield "retry: 3000\n\n"
+            while True:
+                try:
+                    payload = await asyncio.wait_for(q.get(), timeout=15)
+                    yield f"data: {payload}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": keep-alive\n\n"
+        finally:
+            bus.unsubscribe(q)
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

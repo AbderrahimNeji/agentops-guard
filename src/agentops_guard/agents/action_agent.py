@@ -9,8 +9,10 @@ from agentops_guard.rag.retriever import get_retriever
 from agentops_guard.tools.registry import ACTIONS
 
 PROMPT = """Given this diagnosis of an HDFS incident, propose at most 2 remediation
-actions. Prefer the remediation allowed by the runbook below; only use another
-catalogue action if the runbook allows none that fits. Answer with JSON only:
+actions. Use the remediation allowed by the runbook below, in its order, including
+steps that need human confirmation (the supervisor routes those to an operator; you
+never execute anything yourself). Only use another catalogue action if the runbook
+allows none that fits. Answer with JSON only:
 [{{"name": "<action>", "args": {{"target": "<component>"}}, "justification": "..."}}]
 Catalogue: {catalogue}
 

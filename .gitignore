@@ -9,3 +9,4 @@ data/processed/*
 models/*.joblib
 traces/*.jsonl
 mlflow.db
+console.db
