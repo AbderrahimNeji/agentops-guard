@@ -20,6 +20,7 @@ Usage: GEMINI_API_KEY=... JUDGE_MODEL=... python eval/judge_diagnoses.py [--limi
 """
 import json
 import os
+from types import SimpleNamespace
 import re
 import statistics
 import sys
@@ -104,7 +105,12 @@ def main(limit: int | None = None) -> None:
             gen_usage[k] += u[k]
         chunks = retriever.search(" ".join(state.get("unusual_events") or state.get("missing_events") or []) or
                                   " ".join(b["lines"][:20]), k=2)
-        candidates = {"llm": diag["diagnosis"], "template": _offline_diagnosis(chunks[0])}
+        # negative control: a well-formed diagnosis from ANOTHER runbook; a useful judge must fail it
+        others = sorted(p.stem for p in RUNBOOKS.glob("*.md") if p.stem != b["expected_runbook"])
+        wrong = others[n % len(others)]
+        wrong_chunk = SimpleNamespace(source=wrong, text=(RUNBOOKS / f"{wrong}.md").read_text())
+        candidates = {"llm": diag["diagnosis"], "template": _offline_diagnosis(chunks[0]),
+                      "control": _offline_diagnosis(wrong_chunk)}
         evidence = (f"Unusual events: {state.get('unusual_events') or 'none'}\n"
                     f"Missing expected events: {state.get('missing_events') or 'none'}")
         runbook = (RUNBOOKS / f"{b['expected_runbook']}.md").read_text()
@@ -142,7 +148,7 @@ def main(limit: int | None = None) -> None:
                 row["verdict"], row["judge_error"] = None, repr(e)[:200]
             rows.append(row)
         print(f"[{n}/{len(blocks)}] {b['expected_runbook']}: "
-              + ", ".join(f"{r['system']}={r['verdict']['pass'] if r.get('verdict') else 'n/a'}" for r in rows[-2:]),
+              + ", ".join(f"{r['system']}={r['verdict']['pass'] if r.get('verdict') else 'n/a'}" for r in rows[-3:]),
               flush=True)
 
     write_report(rows, judge_model, gen_usage, judge_usage)
@@ -164,12 +170,13 @@ def write_report(rows, judge_model, gen_usage, judge_usage) -> None:
     with open(ROOT / "eval/judge_details.jsonl", "w") as f:
         for r in rows:
             f.write(json.dumps(r) + "\n")
-    s = {sys_: summarise(rows, sys_) for sys_ in ("llm", "template")}
+    s = {sys_: summarise(rows, sys_) for sys_ in ("llm", "template", "control")}
     fam = sorted({r["family"] for r in rows})
     lines = [
         "# Diagnosis quality: LLM-as-judge",
         "",
         f"- Generator: `{GEMINI_MODEL}` (Diagnostic agent, RAG over runbooks). Baseline: the deterministic offline template.",
+        "- Negative control: the template diagnosis of a different runbook for each block. A judge that passes these is not discriminating.",
         f"- Judge: `{judge_model}`, a different model from the generator, temperature 0, blind to which system wrote the text,",
         "  graded against the reference runbook of the anomaly family. Run on " + time.strftime("%Y-%m-%d") + ".",
         f"- Data: the {s['llm']['n']} anomalous held-out blocks of `demo/replay.jsonl` ({', '.join(fam)}).",
@@ -177,7 +184,8 @@ def write_report(rows, judge_model, gen_usage, judge_usage) -> None:
         "| System | Judged | Pass | Grounded (1-5) | Correct (1-5) | Specific (1-5) | Names the right runbook |",
         "|---|---|---|---|---|---|---|",
     ]
-    for name, label in [("llm", f"LLM (`{GEMINI_MODEL}`)"), ("template", "Offline template")]:
+    for name, label in [("llm", f"LLM (`{GEMINI_MODEL}`)"), ("template", "Offline template"),
+                        ("control", "Negative control: another runbook's diagnosis")]:
         x = s[name]
         f2 = lambda v: f"{v:.2f}" if v is not None else "–"  # noqa: E731
         lines.append(f"| {label} | {x['judged']}/{x['n']} | {x['pass']}/{x['judged']} | {f2(x['grounded'])} | "
@@ -185,7 +193,7 @@ def write_report(rows, judge_model, gen_usage, judge_usage) -> None:
     lines += [
         "",
         f"LLM failures during generation: {s['llm']['llm_failed']}. Judge calls that failed after retries: "
-        f"{s['llm']['judge_failed'] + s['template']['judge_failed']} (not counted in the scores). "
+        f"{sum(x['judge_failed'] for x in s.values())} (not counted in the scores). "
         f"Tokens: generator {gen_usage['input_tokens']} in / {gen_usage['output_tokens']} out over {gen_usage['calls']} calls; "
         f"judge {judge_usage['input_tokens']} in / {judge_usage['output_tokens']} out.",
         "",

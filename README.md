@@ -174,6 +174,28 @@ above now tracks it. The prompt now also asks for the runbook steps that need a 
 instead of being silently dropped. Full per-scenario tables: [`eval/results_online.md`](eval/results_online.md),
 [`eval/results_offline.md`](eval/results_offline.md).
 
+### Diagnosis quality (LLM-as-judge)
+
+`make judge` has a second model grade every diagnosis of the 35 anomalous held-out blocks
+(17 write-pipeline failures, 17 incomplete writes, 1 replication/deletion), blind to which
+system wrote it, against the reference runbook: grounded, correct, specific (1 to 5) and
+pass/fail. Judge: `gemini-3.5-flash-lite`, a different model from the generator
+(`gemini-3.7-flash` was tried first and returned 504 on most calls). A negative control,
+a well-formed diagnosis taken from another runbook, checks that the judge discriminates.
+
+| Diagnoses | Pass | Grounded | Correct | Specific |
+|---|---|---|---|---|
+| LLM (`gemini-3.1-flash-lite`, RAG) | 35/35 | 5.00 | 5.00 | 5.00 |
+| Offline template (same retrieval) | 35/35 | 5.00 | 5.00 | 4.97 |
+| Negative control: another runbook's diagnosis | 0/35 | 1.11 | 1.00 | 1.74 |
+
+The judge rejects every wrong diagnosis, and both systems are correct on these known
+incident types. The benchmark is saturated: it cannot show what the LLM adds over the
+template here, since retrieval already picks the right runbook. That would need incidents
+outside the runbooks, which this evaluation does not have. One judge, one run; per-item
+verdicts and reasons: [`eval/judge_results.md`](eval/judge_results.md),
+[`eval/judge_details.jsonl`](eval/judge_details.jsonl).
+
 **How the runbook ground truth is defined:** the three data-grounded runbooks were written
 from the template inventory of the training data, and each anomaly is labelled by a fixed
 rule (write-pipeline exceptions > re-replication/deletion events > unconfirmed write, see
