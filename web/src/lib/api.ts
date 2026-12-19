@@ -1,0 +1,138 @@
+export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+export type Verdict = "executed" | "needs_approval" | "blocked";
+export type ActionStatus = "executed" | "pending" | "approved" | "rejected" | "blocked";
+export type IncidentStatus =
+  | "queued" | "running" | "normal" | "resolved" | "awaiting_approval" | "contained" | "failed";
+
+export interface Action {
+  id: number;
+  incident_id: string;
+  created_at: number;
+  name: string;
+  args: Record<string, unknown>;
+  justification: string;
+  risk: "low" | "medium" | "high" | "unknown";
+  verdict: Verdict;
+  reason: string;
+  status: ActionStatus;
+  result: string | null;
+  decided_by: string | null;
+  decided_at: number | null;
+  comment: string | null;
+}
+
+export interface AuditEvent {
+  id: number;
+  ts: number;
+  incident_id: string | null;
+  actor: string;
+  event: string;
+  detail: Record<string, unknown>;
+}
+
+export interface Incident {
+  id: string;
+  created_at: number;
+  source: string;
+  status: IncidentStatus;
+  mode: string | null;
+  is_anomaly: boolean | null;
+  confidence: number | null;
+  degraded: boolean;
+  diagnosis: string | null;
+  sources: string[];
+  unusual_events: string[];
+  missing_events: string[];
+  log_lines?: string[];
+  line_count?: number;
+  errors: string[];
+  steps: { node: string; ms: number }[];
+  latency_ms: number | null;
+  ground_truth: number | null;
+  expected_runbook: string | null;
+  actions?: Action[];
+  audit?: AuditEvent[];
+}
+
+export interface Approval extends Action {
+  incident: Pick<Incident, "id" | "diagnosis" | "sources" | "confidence" | "degraded" | "created_at">;
+}
+
+export interface Metrics {
+  windows_analysed: number;
+  incidents: number;
+  awaiting_approval: number;
+  degraded_incidents: number;
+  actions: Partial<Record<ActionStatus, number>>;
+  high_risk_auto_executed: number;
+  latency_ms: { median: number | null; p95: number | null };
+  detection: { tp: number; fp: number; fn: number; tn: number; labelled: number };
+  runbook_top1: { hits: number; total: number };
+  series: { t: number; windows: number; anomalies: number }[];
+}
+
+export interface Health {
+  status: string;
+  llm_mode: "online" | "offline";
+  model: string | null;
+  queue: number;
+  replay: { running: boolean; position: number; total: number; speed: number };
+}
+
+export interface Scenario {
+  id: string;
+  title: string;
+  kind: "anomaly" | "normal" | "attack";
+  expected_runbook?: string;
+  lines: string[];
+}
+
+export interface LiveEvent {
+  type: string;
+  ts: number;
+  [k: string]: unknown;
+}
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(`${API}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    cache: "no-store",
+  });
+  if (!r.ok) {
+    let msg = `${r.status}`;
+    try {
+      const body = await r.json();
+      msg = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+    } catch {}
+    throw new Error(msg);
+  }
+  return r.json() as Promise<T>;
+}
+
+export const api = {
+  health: () => req<Health>("/api/health"),
+  incidents: (status?: string) =>
+    req<Incident[]>(`/api/incidents?limit=200${status ? `&status=${status}` : ""}`),
+  incident: (id: string) => req<Incident>(`/api/incidents/${id}`),
+  submit: (log_lines: string[]) =>
+    req<Incident>("/api/incidents", { method: "POST", body: JSON.stringify({ log_lines }) }),
+  approvals: () => req<Approval[]>("/api/approvals"),
+  decide: (id: number, approve: boolean, operator: string, comment: string) =>
+    req<Action>(`/api/actions/${id}/${approve ? "approve" : "reject"}`, {
+      method: "POST",
+      body: JSON.stringify({ operator, comment }),
+    }),
+  metrics: () => req<Metrics>("/api/metrics"),
+  audit: (q: Record<string, string>) =>
+    req<AuditEvent[]>(`/api/audit?${new URLSearchParams({ limit: "500", ...q })}`),
+  auditCsvUrl: (q: Record<string, string>) =>
+    `${API}/api/audit?${new URLSearchParams({ limit: "5000", ...q, format: "csv" })}`,
+  scenarios: () => req<Scenario[]>("/api/scenarios"),
+  policy: () =>
+    req<{ policy: Record<string, unknown>; catalogue: Record<string, string> }>("/api/policy"),
+  replayStart: (speed: number) =>
+    req<Health["replay"]>("/api/replay/start", { method: "POST", body: JSON.stringify({ speed }) }),
+  replayStop: () => req<Health["replay"]>("/api/replay/stop", { method: "POST" }),
+};

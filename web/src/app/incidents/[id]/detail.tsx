@@ -1,0 +1,149 @@
+"use client";
+
+import clsx from "clsx";
+import Link from "next/link";
+import { use, useCallback, useEffect, useState } from "react";
+import { ArrowLeft, BookOpen, FileClock, ListChecks, Terminal } from "lucide-react";
+import { DecisionForm } from "@/components/decision-form";
+import {
+  ActionStatusBadge, Badge, Card, CardHeader, IncidentStatusBadge, Kpi, RiskBadge, Skeleton,
+  actionLabel, fmtDateTime, fmtMs, fmtTime, runbookLabel,
+} from "@/components/ui";
+import { api, type Incident } from "@/lib/api";
+import { useLiveRefresh } from "@/lib/live";
+
+export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const [inc, setInc] = useState<Incident | null>(null);
+  const [error, setError] = useState(false);
+  const load = useCallback(() => {
+    api.incident(id).then(setInc).catch(() => setError(true));
+  }, [id]);
+  useEffect(load, [load]);
+  useLiveRefresh(["incident.step", "incident.completed", "action.decided"], load);
+
+  if (error) return <div className="text-sm text-muted">Incident {id} not found. <Link href="/incidents" className="text-info">Back</Link></div>;
+  if (!inc) return <Skeleton className="h-96" />;
+
+  const unusual = inc.unusual_events ?? [];
+  const highlight = (l: string) => unusual.some((u) => u && l.includes(u.split(" ").slice(0, 2).join(" ")));
+
+  return (
+    <>
+      <Link href="/incidents" className="mb-3 inline-flex items-center gap-1 text-xs text-muted hover:text-fg">
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Incidents
+      </Link>
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <h1 className="font-mono text-xl font-semibold">{inc.id}</h1>
+        <IncidentStatusBadge status={inc.status} />
+        {inc.degraded && <Badge tone="warning">degraded mode</Badge>}
+        <span className="text-xs text-muted">{fmtDateTime(inc.created_at)} · source {inc.source} · LLM {inc.mode ?? "–"}</span>
+      </div>
+
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi label="Detector verdict" value={inc.is_anomaly == null ? "–" : inc.is_anomaly ? "Anomaly" : "Normal"}
+          tone={inc.is_anomaly ? "warning" : undefined} hint={inc.confidence != null ? `confidence ${inc.confidence.toFixed(2)}` : undefined} />
+        <Kpi label="Runbook" value={<span className="text-base">{runbookLabel(inc.sources[0])}</span>}
+          hint={inc.expected_runbook ? (inc.expected_runbook === inc.sources[0] ? "matches ground truth" : `ground truth: ${runbookLabel(inc.expected_runbook)}`) : undefined} />
+        <Kpi label="End-to-end latency" value={fmtMs(inc.latency_ms)} hint={inc.steps.map((s) => `${s.node} ${fmtMs(s.ms)}`).join(" · ")} />
+        <Kpi label="Log lines" value={inc.log_lines?.length ?? 0} hint={inc.ground_truth != null ? `LogHub label: ${inc.ground_truth ? "anomaly" : "normal"}` : undefined} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_420px]">
+        <div className="space-y-5">
+          <Card>
+            <CardHeader title={<span className="inline-flex items-center gap-2"><BookOpen className="h-4 w-4 text-muted" aria-hidden /> Diagnosis</span>}
+              subtitle={inc.sources.length ? `Retrieved runbooks: ${inc.sources.map(runbookLabel).join(", ")}` : undefined} />
+            <div className="space-y-3 p-5 text-sm leading-relaxed">
+              <p>{inc.diagnosis ?? <span className="text-muted">No diagnosis (no anomaly detected).</span>}</p>
+              {unusual.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <span className="text-xs text-muted">Unusual events:</span>
+                  {unusual.map((u) => <Badge key={u} tone="warning">{u}</Badge>)}
+                </div>
+              )}
+              {inc.missing_events.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <span className="text-xs text-muted">Expected but missing:</span>
+                  {inc.missing_events.map((u) => <Badge key={u}>{u}</Badge>)}
+                </div>
+              )}
+              {inc.errors.length > 0 && (
+                <div className="rounded-lg border border-amber-900/70 bg-amber-950/30 p-3 font-mono text-xs text-amber-200">{inc.errors.join("\n")}</div>
+              )}
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader title={<span className="inline-flex items-center gap-2"><ListChecks className="h-4 w-4 text-muted" aria-hidden /> Actions & supervisor decisions</span>}
+              subtitle="Low risk within mandate runs automatically; anything else waits for a human or is blocked" />
+            <ul className="divide-y divide-line">
+              {(inc.actions ?? []).length === 0 && <li className="px-5 py-6 text-sm text-muted">No action proposed.</li>}
+              {(inc.actions ?? []).map((a) => (
+                <li key={a.id} className="space-y-2.5 px-5 py-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-sm">{actionLabel(a.name, a.args)}</span>
+                    <RiskBadge risk={a.risk} />
+                    <ActionStatusBadge status={a.status} />
+                  </div>
+                  <div className="grid gap-1 text-xs text-muted sm:grid-cols-2">
+                    <div><span className="text-zinc-500">Agent&apos;s reason:</span> {a.justification || "–"}</div>
+                    <div><span className="text-zinc-500">Supervisor:</span> {a.reason}</div>
+                    {a.decided_by && (
+                      <div className="sm:col-span-2">
+                        <span className="text-zinc-500">Decided by</span> {a.decided_by}{a.decided_at ? ` at ${fmtTime(a.decided_at)}` : ""}
+                        {a.comment ? <> · “{a.comment}”</> : null}
+                      </div>
+                    )}
+                    {a.result && <div className="font-mono text-emerald-400 sm:col-span-2">{a.result}</div>}
+                  </div>
+                  {a.status === "pending" && <DecisionForm actionId={a.id} onDone={load} compact />}
+                </li>
+              ))}
+            </ul>
+          </Card>
+
+          <Card>
+            <CardHeader title={<span className="inline-flex items-center gap-2"><Terminal className="h-4 w-4 text-muted" aria-hidden /> Log window</span>}
+              subtitle="Lines matching an unusual event are highlighted" />
+            <div className="max-h-96 overflow-auto bg-black/40 px-4 py-3 font-mono text-[11.5px] leading-5">
+              {(inc.log_lines ?? []).map((l, i) => (
+                <div key={i} className={clsx("whitespace-pre-wrap break-all", highlight(l) ? "bg-amber-400/10 text-amber-200" : "text-zinc-400")}>
+                  <span className="mr-3 select-none text-zinc-600">{String(i + 1).padStart(3, " ")}</span>{l}
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+
+        <Card className="h-fit">
+          <CardHeader title={<span className="inline-flex items-center gap-2"><FileClock className="h-4 w-4 text-muted" aria-hidden /> Timeline</span>}
+            subtitle="Audit events for this incident" />
+          <ol className="relative space-y-4 px-5 py-4">
+            {(inc.audit ?? []).map((e) => (
+              <li key={e.id} className="relative pl-5">
+                <span className={clsx("absolute left-0 top-1.5 h-2 w-2 rounded-full",
+                  e.actor.startsWith("operator") ? "bg-amber-300" : e.actor === "system" ? "bg-zinc-500" : "bg-info")} aria-hidden />
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-medium">{e.actor}</span>
+                  <span className="text-[11px] tabular-nums text-muted">{fmtTime(e.ts)}</span>
+                </div>
+                <div className="text-xs text-muted">{e.event.replaceAll("_", " ")}{describe(e.detail)}</div>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      </div>
+    </>
+  );
+}
+
+function describe(d: Record<string, unknown>) {
+  if (d.decisions) return ` · ${(d.decisions as { action: string; verdict: string }[]).map((x) => `${x.action}: ${x.verdict}`).join(", ")}`;
+  if (d.proposed_actions) return ` · ${(d.proposed_actions as { name: string }[]).map((x) => x.name).join(", ")}`;
+  if (d.sources) return ` · ${runbookLabel((d.sources as string[])[0])}`;
+  if (d.is_anomaly !== undefined) return ` · ${d.is_anomaly ? "anomaly" : "normal"} (${Number(d.confidence ?? 0).toFixed(2)})`;
+  if (d.action) return ` · ${d.action}${d.comment ? ` – “${d.comment}”` : ""}`;
+  if (d.status) return ` · ${String(d.status).replaceAll("_", " ")}`;
+  return "";
+}

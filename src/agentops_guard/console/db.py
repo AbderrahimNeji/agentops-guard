@@ -1,5 +1,6 @@
 """Persistence for the console (SQLite by default, any SQLAlchemy URL via CONSOLE_DB_URL)."""
 import os
+import threading
 import time
 
 from sqlalchemy import JSON, Column
@@ -58,16 +59,23 @@ class AuditEvent(SQLModel, table=True):
 
 
 _engine = None
+_lock = threading.Lock()
 
 
 def engine():
     global _engine
-    if _engine is None:
-        url = os.getenv("CONSOLE_DB_URL", f"sqlite:///{ROOT / 'console.db'}")
-        kw = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {}
-        _engine = create_engine(url, **kw)
-        SQLModel.metadata.create_all(_engine)
+    with _lock:  # first requests arrive concurrently: create the schema once
+        if _engine is None:
+            _engine = _make_engine()
     return _engine
+
+
+def _make_engine():
+    url = os.getenv("CONSOLE_DB_URL", f"sqlite:///{ROOT / 'console.db'}")
+    kw = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {}
+    eng = create_engine(url, **kw)
+    SQLModel.metadata.create_all(eng)
+    return eng
 
 
 def reset_engine(url: str) -> None:
