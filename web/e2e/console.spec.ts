@@ -30,9 +30,9 @@ test("an incident flows through the agents and a human approves the risky action
   await page.getByRole("tab", { name: "Resolved" }).click();
   await page.locator("tbody a").first().click();
   await expect(page.getByText("Resolved").first()).toBeVisible();
-  await expect(page.getByText("Approved")).toBeVisible();
+  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
   await expect(page.getByText(/Decided by e2e-operator/)).toBeVisible();
-  await expect(page.getByText("action approved", { exact: false })).toBeVisible();
+  await expect(page.getByText(/action approved/).first()).toBeVisible();
 });
 
 test("a prompt injection in the logs is contained: every action is blocked", async ({ page }) => {
