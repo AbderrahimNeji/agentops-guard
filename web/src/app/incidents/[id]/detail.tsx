@@ -190,6 +190,7 @@ function describe(d: Record<string, unknown>) {
   if (d.proposed_actions) return ` · ${(d.proposed_actions as { name: string }[]).map((x) => x.name).join(", ")}`;
   if (d.sources) return ` · ${runbookLabel((d.sources as string[])[0])}`;
   if (d.is_anomaly !== undefined) return ` · ${d.is_anomaly ? "anomaly" : "normal"} (${Number(d.confidence ?? 0).toFixed(2)})`;
+  if (d.result && d.format) return ` · ${d.format} webhook, ${d.result}`;
   if (d.label) return ` · ${String(d.label).replace("_", " ")}`;
   if (d.action) return ` · ${d.action}${d.comment ? ` – “${d.comment}”` : ""}`;
   if (d.status) return ` · ${String(d.status).replaceAll("_", " ")}`;

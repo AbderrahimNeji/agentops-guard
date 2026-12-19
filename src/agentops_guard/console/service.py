@@ -7,6 +7,7 @@ import threading
 import time
 import uuid
 
+from agentops_guard.console import notify
 from agentops_guard.console.bus import bus
 from agentops_guard.console.db import ActionRecord, AuditEvent, Incident, select, session
 from agentops_guard.tools.registry import ACTIONS
@@ -84,6 +85,7 @@ def process_incident(incident_id: str, graph=None) -> dict:
             _audit(s, incident_id, "system", "pipeline_failed", error=repr(e))
             s.commit()
         bus.publish("incident.completed", incident=incident_dict(inc, []))
+        notify.incident_finished(incident_dict(inc, []))
         return incident_dict(inc, [])
 
     with session() as s:
@@ -119,6 +121,7 @@ def process_incident(incident_id: str, graph=None) -> dict:
             s.refresh(a)
     out = incident_dict(inc, actions)
     bus.publish("incident.completed", incident=out)
+    notify.incident_finished(out)
     return out
 
 
