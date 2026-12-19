@@ -8,6 +8,7 @@ test("demo", async ({ page }) => {
   const nav = (label: string) => page.getByRole("navigation").getByRole("link", { name: new RegExp(`^${label}`) }).click();
   await page.goto("/login");
   await pause(800);
+  await shot("login");
   await page.getByLabel("Username").pressSequentially("operator", { delay: 60 });
   await page.getByLabel("Password").pressSequentially("operator-demo", { delay: 40 });
   await page.getByRole("button", { name: "Sign in" }).click();

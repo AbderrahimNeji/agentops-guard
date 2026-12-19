@@ -12,14 +12,21 @@ import { useAuth } from "@/lib/auth";
 import { useLive } from "@/lib/live";
 import { Button } from "./ui";
 
-const NAV = [
-  { href: "/", label: "Live operations", icon: Radio },
-  { href: "/incidents", label: "Incidents", icon: Siren },
-  { href: "/approvals", label: "Approvals", icon: UserCheck, badge: true },
-  { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
-  { href: "/audit", label: "Audit trail", icon: FileClock },
-  { href: "/policy", label: "Guard policy", icon: ScrollText },
-  { href: "/users", label: "Users", icon: Users, admin: true },
+type NavItem = { href: string; label: string; icon: React.ElementType; badge?: boolean; admin?: boolean };
+const NAV: { section: string; items: NavItem[] }[] = [
+  { section: "Operate", items: [
+    { href: "/", label: "Live operations", icon: Radio },
+    { href: "/incidents", label: "Incidents", icon: Siren },
+    { href: "/approvals", label: "Approvals", icon: UserCheck, badge: true },
+  ] },
+  { section: "Analyse", items: [
+    { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
+    { href: "/audit", label: "Audit trail", icon: FileClock },
+  ] },
+  { section: "Govern", items: [
+    { href: "/policy", label: "Guard policy", icon: ScrollText },
+    { href: "/users", label: "Users", icon: Users, admin: true },
+  ] },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -28,9 +35,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { user, can, logout } = useAuth();
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-line bg-panel">
+      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-line bg-[#0a0c11]/80 backdrop-blur">
         <div className="flex items-center gap-2.5 px-5 py-5">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-info/15 text-info">
+          <div className="brand-mark grid h-8 w-8 place-items-center rounded-lg text-white">
             <ShieldCheck className="h-4.5 w-4.5" aria-hidden />
           </div>
           <div>
@@ -38,19 +45,26 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div className="text-[11px] text-muted">Supervised incident agents</div>
           </div>
         </div>
-        <nav className="flex flex-1 flex-col gap-0.5 px-3" aria-label="Main">
-          {NAV.filter((n) => !n.admin || can("admin")).map(({ href, label, icon: Icon, badge }) => {
+        <nav className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 pt-1" aria-label="Main">
+          {NAV.map(({ section, items }) => {
+            const visible = items.filter((n) => !n.admin || can("admin"));
+            if (!visible.length) return null;
+            return (
+              <div key={section} className="flex flex-col gap-0.5">
+                <div className="px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-zinc-600">{section}</div>
+                {visible.map(({ href, label, icon: Icon, badge }) => {
             const active = href === "/" ? path === "/" : path.startsWith(href);
             return (
               <Link
                 key={href}
                 href={href}
                 className={clsx(
-                  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors",
-                  active ? "bg-panel-2 text-fg" : "text-muted hover:bg-panel-2/60 hover:text-fg",
+                  "relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors",
+                  active ? "bg-white/[0.06] text-fg" : "text-muted hover:bg-white/[0.03] hover:text-fg",
                 )}
               >
-                <Icon className="h-4 w-4" aria-hidden />
+                {active && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-gradient-to-b from-[#338ced] to-[#6d5dfc]" aria-hidden />}
+                <Icon className={clsx("h-4 w-4", active && "text-blue-300")} aria-hidden />
                 <span className="flex-1">{label}</span>
                 {badge && pendingApprovals > 0 && (
                   <span className="rounded-full bg-amber-400/15 px-1.5 text-[11px] font-semibold text-amber-300" aria-label={`${pendingApprovals} pending`}>
@@ -59,11 +73,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 )}
               </Link>
             );
+                })}
+              </div>
+            );
           })}
         </nav>
         <div className="space-y-3 border-t border-line px-4 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="grid h-8 w-8 place-items-center rounded-full bg-panel-2 text-xs font-semibold uppercase">
+            <div className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-zinc-700 to-zinc-800 text-xs font-semibold uppercase ring-1 ring-white/10">
               {user?.username.slice(0, 2)}
             </div>
             <div className="min-w-0 flex-1">
@@ -104,15 +121,20 @@ function TopBar() {
   }
 
   return (
-    <header className="sticky top-0 z-10 flex h-14 items-center gap-3 whitespace-nowrap border-b border-line bg-bg/85 px-6 backdrop-blur">
+    <header className="sticky top-0 z-10 flex h-14 items-center gap-3 whitespace-nowrap border-b border-line/80 bg-[#07080c]/70 px-6 backdrop-blur-md">
       <div className="flex items-center gap-2 text-xs">
-        <span className={clsx("h-2 w-2 rounded-full", connected ? "bg-good" : "bg-critical")} aria-hidden />
-        <span className="text-muted">{connected ? "Live" : "Disconnected from API"}</span>
+        <span className={clsx(
+          "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium",
+          connected ? "border-emerald-900/70 bg-emerald-950/40 text-emerald-300" : "border-red-900/70 bg-red-950/40 text-red-300",
+        )}>
+          <span className={clsx("h-1.5 w-1.5 rounded-full", connected ? "live-dot bg-emerald-400" : "bg-red-400")} aria-hidden />
+          {connected ? "Live" : "Disconnected from API"}
+        </span>
       </div>
       {health && (
         <span
           className={clsx(
-            "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs",
+            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs",
             health.llm_mode === "online" ? "border-blue-900 bg-blue-950/50 text-blue-300" : "border-line bg-panel-2 text-muted",
           )}
           title={health.llm_mode === "online" ? "Diagnosis and actions written by Gemini" : "No API key: deterministic runbook fallback"}

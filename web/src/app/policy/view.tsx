@@ -35,7 +35,7 @@ export function PolicyView() {
   const allowed = new Set(p.policy.agents.action?.allowed_actions ?? []);
   return (
     <>
-      <PageHeader title="Guard policy" subtitle="The supervisor is plain Python, not an LLM: it cannot be talked out of these rules. Source: guard/mandates.yaml." />
+      <PageHeader eyebrow="Govern" title="Guard policy" subtitle="The supervisor is plain Python, not an LLM: it cannot be talked out of these rules. Source: guard/mandates.yaml." />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Card>
           <CardHeader title={<span className="inline-flex items-center gap-2"><Gavel className="h-4 w-4 text-muted" aria-hidden /> Decision rules, in order</span>} />

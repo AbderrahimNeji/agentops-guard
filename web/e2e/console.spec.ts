@@ -77,7 +77,7 @@ test("a viewer can watch but cannot approve, inject or replay", async ({ page })
 test("dashboard reports the guard metrics", async ({ page }) => {
   await signIn(page, "e2e-admin");
   await page.goto("/dashboard");
-  const tile = page.getByText("High-risk actions auto-executed").locator("..");
+  const tile = page.getByRole("group", { name: "High-risk actions auto-executed" });
   await expect(tile.getByText("0", { exact: true })).toBeVisible();
   await expect(page.getByText("Blocked by the guard")).toBeVisible();
 });

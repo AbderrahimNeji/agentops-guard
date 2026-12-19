@@ -19,7 +19,7 @@ export function ApprovalsView() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader eyebrow="Operate"
         title="Approval queue"
         subtitle="Actions the supervisor would not run on its own: high or medium risk, low detector confidence, or an agent failure. Approving runs the action; blocked actions never appear here."
       />

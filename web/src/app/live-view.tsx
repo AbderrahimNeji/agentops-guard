@@ -20,7 +20,7 @@ export function LiveView() {
     ? running : lastAnomaly ?? running ?? runs[0];
   return (
     <>
-      <PageHeader
+      <PageHeader eyebrow="Operate"
         title="Live operations"
         subtitle="Held-out HDFS logs streamed in real time. Watch the four agents handle each incident under the supervisor's mandate."
       />

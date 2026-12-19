@@ -27,7 +27,7 @@ export function IncidentsView() {
 
   return (
     <>
-      <PageHeader title="Incidents" subtitle="Anomalous windows and what the agents and operators did about them." />
+      <PageHeader eyebrow="Operate" title="Incidents" subtitle="Anomalous windows and what the agents and operators did about them." />
       <div className="mb-4 flex gap-1.5" role="tablist" aria-label="Filter incidents">
         {FILTERS.map((f) => (
           <button

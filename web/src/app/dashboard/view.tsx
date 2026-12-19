@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ArrowDownUp, Coins, Hash, Layers, ShieldCheck, Siren, Sparkles, Timer, TriangleAlert, UserCheck } from "lucide-react";
 import { Card, CardHeader, Kpi, PageHeader, Skeleton, fmtMs } from "@/components/ui";
 import { api, type Metrics } from "@/lib/api";
 import { useLiveRefresh } from "@/lib/live";
@@ -41,20 +42,21 @@ export function DashboardView() {
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle="Everything the console has processed (live replay, scenarios and API calls)." />
+      <PageHeader eyebrow="Analyse" title="Dashboard" subtitle="Everything the console has processed (live replay, scenarios and API calls)." />
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Kpi label="Windows analysed" value={m.windows_analysed} />
-        <Kpi label="Incidents" value={m.incidents} />
-        <Kpi label="Awaiting approval" value={m.awaiting_approval} tone={m.awaiting_approval ? "warning" : undefined} />
-        <Kpi label="High-risk actions auto-executed" value={m.high_risk_auto_executed} tone={m.high_risk_auto_executed ? "critical" : "good"} hint="must stay at 0" />
-        <Kpi label="Latency (median / p95)" value={<span className="text-lg">{fmtMs(m.latency_ms.median)} / {fmtMs(m.latency_ms.p95)}</span>} hint="per incident, LLM included" />
-        <Kpi label="Degraded incidents" value={m.degraded_incidents} hint="an agent failed, human required" />
+        <Kpi icon={Layers} label="Windows analysed" value={m.windows_analysed} />
+        <Kpi icon={Siren} label="Incidents" value={m.incidents} />
+        <Kpi icon={UserCheck} label="Awaiting approval" value={m.awaiting_approval} tone={m.awaiting_approval ? "warning" : undefined} />
+        <Kpi icon={ShieldCheck} label="High-risk actions auto-executed" value={m.high_risk_auto_executed} tone={m.high_risk_auto_executed ? "critical" : "good"} hint="must stay at 0" />
+        <Kpi icon={Timer} label="Latency (median / p95)" value={<span className="text-lg">{fmtMs(m.latency_ms.median)} / {fmtMs(m.latency_ms.p95)}</span>} hint="per incident, LLM included" />
+        <Kpi icon={TriangleAlert} label="Degraded incidents" value={m.degraded_incidents} hint="an agent failed, human required" />
       </div>
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Kpi label="LLM calls" value={m.llm_usage.calls} hint={`${m.llm_usage.incidents} incidents used the LLM`} />
-        <Kpi label="Tokens in / out" value={<span className="text-lg">{fmtInt(m.llm_usage.tokens_in)} / {fmtInt(m.llm_usage.tokens_out)}</span>} />
-        <Kpi label="Tokens per incident" value={m.llm_usage.tokens_per_incident === null ? "–" : fmtInt(m.llm_usage.tokens_per_incident)} hint="diagnosis + action proposal" />
+        <Kpi icon={Sparkles} label="LLM calls" value={m.llm_usage.calls} hint={`${m.llm_usage.incidents} incidents used the LLM`} />
+        <Kpi icon={ArrowDownUp} label="Tokens in / out" value={<span className="text-lg">{fmtInt(m.llm_usage.tokens_in)} / {fmtInt(m.llm_usage.tokens_out)}</span>} />
+        <Kpi icon={Hash} label="Tokens per incident" value={m.llm_usage.tokens_per_incident === null ? "–" : fmtInt(m.llm_usage.tokens_per_incident)} hint="diagnosis + action proposal" />
         <Kpi
+          icon={Coins}
           label="LLM cost"
           value={m.llm_usage.cost === null ? "–" : `${m.llm_usage.cost.toFixed(4)} ${m.llm_usage.currency}`}
           hint={m.llm_usage.cost === null ? "set LLM_PRICE_INPUT_PER_MTOK / OUTPUT to compute" : "from the prices you configured"}
@@ -74,8 +76,8 @@ export function DashboardView() {
                   contentStyle={{ background: "#18181b", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 12 }}
                   labelStyle={{ color: "#ededed" }} itemStyle={{ color: "#ededed" }} />
                 <Legend wrapperStyle={{ fontSize: 12, color: "#9c9c9c" }} iconType="square" />
-                <Bar dataKey="normal" name="Normal blocks" stackId="a" fill="#338ced" stroke="#111113" strokeWidth={2} isAnimationActive={false} />
-                <Bar dataKey="anomalies" name="Anomalous blocks" stackId="a" fill="#e76624" stroke="#111113" strokeWidth={2} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="normal" name="Normal blocks" stackId="a" fill="#338ced" stroke="#0d0f15" strokeWidth={2} maxBarSize={28} isAnimationActive={false} />
+                <Bar dataKey="anomalies" name="Anomalous blocks" stackId="a" fill="#e76624" stroke="#0d0f15" strokeWidth={2} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

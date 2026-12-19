@@ -83,7 +83,28 @@ export function Pipeline({ run }: { run?: PipelineRun }) {
   const done = run ? STAGES.filter((s) => run.stages[s]) : [];
   const normal = run?.stages.detector && !run.stages.detector.data.is_anomaly;
   const activeIdx = run && run.status !== "done" ? done.length : -1;
+  const progress = run ? (normal ? 4 : done.length) : 0;
   return (
+    <div className="space-y-4">
+    {/* progress rail: detector -> diagnostic -> action -> supervisor */}
+    <div className="flex items-center gap-2 px-1" aria-hidden>
+      {STAGES.map((s, i) => (
+        <div key={s} className="flex flex-1 items-center gap-2 last:flex-none">
+          <div className={clsx(
+            "grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold tabular-nums ring-1 transition-colors",
+            i < progress && !(normal && i > 0) ? "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40"
+              : i === activeIdx ? "pulse-ring bg-blue-500/15 text-blue-300 ring-blue-500/50"
+              : "bg-white/[0.03] text-zinc-600 ring-white/10",
+          )}>{i + 1}</div>
+          {i < STAGES.length - 1 && (
+            <div className="h-px flex-1 overflow-hidden rounded bg-white/[0.07]">
+              <div className={clsx("h-full bg-gradient-to-r from-emerald-500/70 to-emerald-400/40 transition-all duration-500",
+                i < progress - 1 && !normal ? "w-full" : "w-0")} />
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
     <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 min-[1700px]:grid-cols-4" aria-label="Agent pipeline">
       {STAGES.map((s, i) => {
         const { title, icon: Icon, role } = META[s];
@@ -94,18 +115,19 @@ export function Pipeline({ run }: { run?: PipelineRun }) {
           <li
             key={s}
             className={clsx(
-              "relative min-h-36 min-w-0 rounded-xl border p-3.5 transition-colors",
-              st ? "border-zinc-700 bg-panel-2" : active ? "border-info/60 bg-blue-950/20" : "border-line bg-panel",
+              "relative min-h-36 min-w-0 overflow-hidden rounded-xl border p-3.5 transition-colors",
+              st ? "border-white/10 bg-white/[0.035]" : active ? "border-blue-500/50 bg-blue-500/[0.06] shadow-[0_0_24px_-8px_rgb(51_140_237/0.5)]" : "border-line bg-white/[0.012]",
               skipped && "opacity-40",
             )}
           >
+            {st && <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent" aria-hidden />}
             <div className="mb-2.5 flex items-center gap-2">
               <div className={clsx("grid h-7 w-7 place-items-center rounded-lg",
                 st ? "bg-emerald-500/15 text-emerald-400" : active ? "pulse-ring bg-info/15 text-info" : "bg-panel-2 text-zinc-500")}>
                 {st ? <CheckCircle2 className="h-4 w-4" aria-hidden /> : <Icon className="h-4 w-4" aria-hidden />}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium leading-tight">{i + 1}. {title}</div>
+                <div className="text-sm font-medium leading-tight">{title}</div>
                 <div className="truncate text-[11px] text-muted">{role}</div>
               </div>
               {st && <span className="text-[11px] tabular-nums text-muted">{fmtMs(st.ms)}</span>}
@@ -123,5 +145,6 @@ export function Pipeline({ run }: { run?: PipelineRun }) {
         );
       })}
     </ol>
+    </div>
   );
 }

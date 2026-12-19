@@ -8,7 +8,7 @@ import type { ActionStatus, IncidentStatus } from "@/lib/api";
 
 export function Card({ className, children, ...p }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={clsx("rounded-xl border border-line bg-panel", className)} {...p}>
+    <div className={clsx("surface rounded-2xl border border-line", className)} {...p}>
       {children}
     </div>
   );
@@ -16,9 +16,9 @@ export function Card({ className, children, ...p }: React.HTMLAttributes<HTMLDiv
 
 export function CardHeader({ title, subtitle, right }: { title: React.ReactNode; subtitle?: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-3.5">
+    <div className="flex items-start justify-between gap-4 border-b border-line/80 px-5 py-4">
       <div>
-        <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-[13.5px] font-semibold tracking-tight">{title}</h2>
         {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
       </div>
       {right}
@@ -32,12 +32,12 @@ export function Button({
   return (
     <button
       className={clsx(
-        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50",
         size === "sm" ? "h-7 px-2.5 text-xs" : "h-9 px-3.5 text-sm",
         {
-          default: "border border-line bg-panel-2 hover:bg-zinc-800",
-          primary: "bg-info text-white hover:bg-blue-500",
-          good: "bg-emerald-600 text-white hover:bg-emerald-500",
+          default: "border border-line bg-panel-2 hover:border-zinc-600 hover:bg-[#1b1f2b]",
+          primary: "bg-gradient-to-b from-[#4a9bf0] to-[#2f7fdc] text-white shadow-[0_4px_14px_-4px_rgb(51_140_237/0.7),inset_0_1px_0_rgb(255_255_255/0.2)] hover:brightness-110",
+          good: "bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-[0_4px_14px_-4px_rgb(16_185_129/0.6),inset_0_1px_0_rgb(255_255_255/0.2)] hover:brightness-110",
           danger: "border border-red-900 bg-red-950/60 text-red-200 hover:bg-red-900/60",
           ghost: "text-muted hover:bg-panel-2 hover:text-fg",
         }[variant],
@@ -100,11 +100,25 @@ export function RiskBadge({ risk }: { risk: string }) {
   return <Badge tone={tone} icon={risk === "high" ? AlertTriangle : undefined}>{risk} risk</Badge>;
 }
 
-export function Kpi({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "good" | "warning" | "critical" }) {
+const KPI_ICON_TONE = {
+  good: "bg-emerald-500/10 text-emerald-400",
+  warning: "bg-amber-500/10 text-amber-300",
+  critical: "bg-red-500/10 text-red-400",
+  none: "bg-white/[0.05] text-zinc-400",
+};
+
+export function Kpi({ label, value, hint, tone, icon: Icon }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "good" | "warning" | "critical"; icon?: React.ElementType }) {
   return (
-    <Card className="px-4 py-3.5">
-      <div className="text-xs text-muted">{label}</div>
-      <div className={clsx("mt-1 text-2xl font-semibold tabular-nums tracking-tight",
+    <Card className="relative px-4 py-4" role="group" aria-label={label}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="text-xs font-medium text-muted">{label}</div>
+        {Icon && (
+          <div className={clsx("grid h-7 w-7 shrink-0 place-items-center rounded-lg", KPI_ICON_TONE[tone ?? "none"])}>
+            <Icon className="h-3.5 w-3.5" aria-hidden />
+          </div>
+        )}
+      </div>
+      <div className={clsx("mt-1.5 text-[26px] font-semibold leading-tight tabular-nums tracking-tight",
         tone === "good" && "text-emerald-400", tone === "warning" && "text-amber-300", tone === "critical" && "text-red-400")}>
         {value}
       </div>
@@ -116,19 +130,22 @@ export function Kpi({ label, value, hint, tone }: { label: string; value: React.
 export function Empty({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-      <Icon className="h-8 w-8 text-zinc-600" aria-hidden />
+      <div className="mb-1 grid h-12 w-12 place-items-center rounded-2xl border border-line bg-white/[0.03]">
+        <Icon className="h-5 w-5 text-zinc-500" aria-hidden />
+      </div>
       <div className="text-sm font-medium">{title}</div>
       {children && <div className="max-w-sm text-xs text-muted">{children}</div>}
     </div>
   );
 }
 
-export function PageHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: React.ReactNode }) {
+export function PageHeader({ title, subtitle, right, eyebrow }: { title: string; subtitle?: string; right?: React.ReactNode; eyebrow?: string }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        {eyebrow && <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-300/80">{eyebrow}</div>}
+        <h1 className="text-[26px] font-semibold tracking-tight">{title}</h1>
+        {subtitle && <p className="mt-1.5 max-w-3xl text-sm text-muted">{subtitle}</p>}
       </div>
       {right}
     </div>

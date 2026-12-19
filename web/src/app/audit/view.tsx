@@ -27,7 +27,7 @@ export function AuditView() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader eyebrow="Analyse"
         title="Audit trail"
         subtitle="Append-only record of every agent step, supervisor decision and operator action."
         right={

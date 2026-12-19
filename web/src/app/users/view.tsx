@@ -33,7 +33,7 @@ export function UsersView() {
   const input = "h-9 rounded-lg border border-line bg-bg px-3 text-sm placeholder:text-zinc-600 focus:border-zinc-500 focus:outline-none";
   return (
     <>
-      <PageHeader title="Users" subtitle="Who can read the console, decide on actions, or manage accounts. Every login and decision is in the audit trail." />
+      <PageHeader eyebrow="Govern" title="Users" subtitle="Who can read the console, decide on actions, or manage accounts. Every login and decision is in the audit trail." />
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_380px]">
         <Card className="overflow-hidden">
           {users === null ? <div className="p-4"><Skeleton className="h-32" /></div> : (

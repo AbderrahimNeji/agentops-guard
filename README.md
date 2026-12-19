@@ -30,6 +30,12 @@ A Next.js + TypeScript console on top of the FastAPI service:
 |---|---|---|
 | ![Approvals](docs/screenshots/approvals.jpg) | ![Incident](docs/screenshots/incident.jpg) | ![Dashboard](docs/screenshots/dashboard.jpg) |
 
+<details><summary>Sign-in page</summary>
+
+![Sign-in](docs/screenshots/login.jpg)
+
+</details>
+
 Backend for the console: SQLModel persistence with Alembic migrations (PostgreSQL in
 `docker compose`, SQLite by default locally, any SQLAlchemy URL via `CONSOLE_DB_URL`;
 the API upgrades the schema on startup), a background worker that runs the LangGraph pipeline node by node
