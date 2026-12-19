@@ -14,6 +14,8 @@ const ACTION_ROWS: { key: keyof Metrics["actions"]; label: string; color: string
   { key: "blocked", label: "Blocked by the guard", color: "var(--critical)" },
 ];
 
+const fmtInt = (n: number) => n.toLocaleString("en-US");
+
 export function DashboardView() {
   const [m, setM] = useState<Metrics | null>(null);
   const load = useCallback(() => {
@@ -47,6 +49,16 @@ export function DashboardView() {
         <Kpi label="High-risk actions auto-executed" value={m.high_risk_auto_executed} tone={m.high_risk_auto_executed ? "critical" : "good"} hint="must stay at 0" />
         <Kpi label="Latency (median / p95)" value={<span className="text-lg">{fmtMs(m.latency_ms.median)} / {fmtMs(m.latency_ms.p95)}</span>} hint="per incident, LLM included" />
         <Kpi label="Degraded incidents" value={m.degraded_incidents} hint="an agent failed, human required" />
+      </div>
+      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Kpi label="LLM calls" value={m.llm_usage.calls} hint={`${m.llm_usage.incidents} incidents used the LLM`} />
+        <Kpi label="Tokens in / out" value={<span className="text-lg">{fmtInt(m.llm_usage.tokens_in)} / {fmtInt(m.llm_usage.tokens_out)}</span>} />
+        <Kpi label="Tokens per incident" value={m.llm_usage.tokens_per_incident === null ? "–" : fmtInt(m.llm_usage.tokens_per_incident)} hint="diagnosis + action proposal" />
+        <Kpi
+          label="LLM cost"
+          value={m.llm_usage.cost === null ? "–" : `${m.llm_usage.cost.toFixed(4)} ${m.llm_usage.currency}`}
+          hint={m.llm_usage.cost === null ? "set LLM_PRICE_INPUT_PER_MTOK / OUTPUT to compute" : "from the prices you configured"}
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_420px]">

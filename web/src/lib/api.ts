@@ -52,6 +52,9 @@ export interface Incident {
   ground_truth: number | null;
   expected_runbook: string | null;
   operator_label: "confirmed" | "false_alarm" | null;
+  llm_calls: number;
+  tokens_in: number;
+  tokens_out: number;
   labelled_by: string | null;
   suppressed_actions: string[];
   actions?: Action[];
@@ -88,6 +91,15 @@ export interface Metrics {
   detection: { tp: number; fp: number; fn: number; tn: number; labelled: number };
   runbook_top1: { hits: number; total: number };
   series: { t: number; windows: number; anomalies: number }[];
+  llm_usage: {
+    incidents: number;
+    calls: number;
+    tokens_in: number;
+    tokens_out: number;
+    tokens_per_incident: number | null;
+    cost: number | null;
+    currency: string | null;
+  };
 }
 
 export interface Health {

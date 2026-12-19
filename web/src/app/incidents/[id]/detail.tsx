@@ -43,7 +43,8 @@ export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) 
         <h1 className="font-mono text-xl font-semibold">{inc.id}</h1>
         <IncidentStatusBadge status={inc.status} />
         {inc.degraded && <Badge tone="warning">degraded mode</Badge>}
-        <span className="text-xs text-muted">{fmtDateTime(inc.created_at)} · source {inc.source} · LLM {inc.mode ?? "–"}</span>
+        <span className="text-xs text-muted">{fmtDateTime(inc.created_at)} · source {inc.source} · LLM {inc.mode ?? "–"}
+          {inc.llm_calls > 0 && ` · ${inc.llm_calls} calls, ${inc.tokens_in + inc.tokens_out} tokens`}</span>
         <LabelControl inc={inc} onDone={load} />
       </div>
 

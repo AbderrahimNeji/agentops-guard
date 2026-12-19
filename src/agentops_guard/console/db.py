@@ -35,6 +35,10 @@ class Incident(SQLModel, table=True):
     operator_label: str | None = Field(default=None, index=True)
     labelled_by: str | None = None
     labelled_at: float | None = None
+    # LLM usage for this incident (online mode)
+    llm_calls: int = 0
+    tokens_in: int = 0
+    tokens_out: int = 0
     # Actions the agents did not propose because operators kept rejecting them
     suppressed_actions: list = Field(default_factory=list, sa_column=Column(JSON))
 

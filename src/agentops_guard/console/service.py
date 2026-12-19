@@ -1,6 +1,7 @@
 """Runs incidents through the agent graph, records every step, and closes the
 human-in-the-loop: actions the supervisor marked `needs_approval` wait in a queue
 until an operator approves (then they run) or rejects them."""
+import os
 import queue
 import statistics
 import threading
@@ -50,7 +51,7 @@ def create_incident(log_lines: list[str], source: str = "api", ground_truth: int
 def process_incident(incident_id: str, graph=None) -> dict:
     """Run the LangGraph pipeline node by node, persisting and streaming each step."""
     from agentops_guard.agents.graph import build_graph
-    from agentops_guard.agents.llm import llm_mode
+    from agentops_guard.agents.llm import llm_mode, start_usage
 
     with session() as s:
         inc = s.get(Incident, incident_id)
@@ -63,6 +64,7 @@ def process_incident(incident_id: str, graph=None) -> dict:
     state = {"incident_id": incident_id, "log_lines": inc.log_lines, "mode": inc.mode,
              "degraded": False, "errors": [], "suppressed_actions": suppressed_actions()}
     steps, t0, last = [], time.perf_counter(), time.perf_counter()
+    usage = start_usage()
     try:
         for chunk in (graph or _graph()).stream(state, stream_mode="updates"):
             for node, update in chunk.items():
@@ -100,6 +102,7 @@ def process_incident(incident_id: str, graph=None) -> dict:
         inc.errors = state.get("errors") or []
         inc.steps = steps
         inc.suppressed_actions = state.get("feedback_suppressed") or []
+        inc.llm_calls, inc.tokens_in, inc.tokens_out = usage["calls"], usage["input_tokens"], usage["output_tokens"]
         inc.latency_ms = round((time.perf_counter() - t0) * 1000, 1)
         actions = []
         results = iter(state.get("executed") or [])
@@ -243,7 +246,19 @@ def metrics(window_s: float = 1800, bucket_s: float = 60) -> dict:
         "runbook_top1": {"hits": sum(1 for i in rb if i.sources and i.sources[0] == i.expected_runbook),
                          "total": len(rb)},
         "series": series,
+        "llm_usage": _usage_summary(done),
     }
+
+
+def _usage_summary(done: list[Incident]) -> dict:
+    """Token totals; cost only when the operator configures prices (no built-in price list)."""
+    used = [i for i in done if i.llm_calls]
+    tin, tout = sum(i.tokens_in for i in used), sum(i.tokens_out for i in used)
+    p_in, p_out = os.getenv("LLM_PRICE_INPUT_PER_MTOK"), os.getenv("LLM_PRICE_OUTPUT_PER_MTOK")
+    cost = (tin * float(p_in) + tout * float(p_out)) / 1e6 if p_in and p_out else None
+    return {"incidents": len(used), "calls": sum(i.llm_calls for i in used), "tokens_in": tin, "tokens_out": tout,
+            "tokens_per_incident": round((tin + tout) / len(used)) if used else None,
+            "cost": cost, "currency": os.getenv("LLM_PRICE_CURRENCY", "USD") if cost is not None else None}
 
 
 # ---------------------------------------------------------------- worker

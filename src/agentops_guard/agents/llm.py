@@ -11,6 +11,7 @@ any automatic action (safe degradation).
 import os
 import threading
 import time
+from contextlib import contextmanager
 from functools import lru_cache
 
 from agentops_guard.config import GEMINI_MODEL
@@ -48,12 +49,43 @@ def _pace() -> None:
         _last_call = time.monotonic()
 
 
+# Token accounting: per thread, so each incident (one worker thread at a time) gets its own count.
+_usage = threading.local()
+
+
+def start_usage() -> dict:
+    """Start counting LLM calls and tokens made from this thread; returns the live counter."""
+    _usage.current = {"calls": 0, "input_tokens": 0, "output_tokens": 0}
+    return _usage.current
+
+
+@contextmanager
+def track_usage():
+    """`with track_usage() as u: ...` then read u["input_tokens"], u["output_tokens"], u["calls"]."""
+    acc = start_usage()
+    try:
+        yield acc
+    finally:
+        _usage.current = None
+
+
+def _record(msg) -> None:
+    acc = getattr(_usage, "current", None)
+    if acc is None:
+        return
+    meta = getattr(msg, "usage_metadata", None) or {}
+    acc["calls"] += 1
+    acc["input_tokens"] += int(meta.get("input_tokens", 0) or 0)
+    acc["output_tokens"] += int(meta.get("output_tokens", 0) or 0)
+
+
 def call_llm(prompt: str) -> str | None:
     """Return the model text, None in offline mode, or raise on LLM failure."""
     if llm_mode() == "offline":
         return None
     _pace()
     msg = _client().invoke(prompt)
+    _record(msg)
     content = msg.content
     if isinstance(content, list):  # some models return content parts
         content = "".join(p.get("text", "") if isinstance(p, dict) else str(p) for p in content)
