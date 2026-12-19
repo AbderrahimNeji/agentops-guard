@@ -1,7 +1,10 @@
 """Console API: persistence, the human approval loop and its guard rails.
 The agent graph is replaced by a stub so these tests are fast and deterministic."""
+import os
+
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
 
 from agentops_guard.console import db, service
 
@@ -23,9 +26,19 @@ class StubGraph:
             "executed": ["[SIMULATED] open_ticket done"]}}
 
 
+def _fresh_database(tmp_path) -> str:
+    """SQLite by default; set TEST_DATABASE_URL to run the same tests on PostgreSQL."""
+    url = os.getenv("TEST_DATABASE_URL")
+    if not url:
+        return f"sqlite:///{tmp_path / 'console.db'}"
+    with create_engine(url).begin() as conn:
+        conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
+    return url
+
+
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
-    db.reset_engine(f"sqlite:///{tmp_path / 'console.db'}")
+    db.reset_engine(_fresh_database(tmp_path))
     monkeypatch.setattr(service, "_graph", lambda: StubGraph())
     # process synchronously instead of on the background worker
     monkeypatch.setattr(service.worker, "submit", lambda iid: service.process_incident(iid))

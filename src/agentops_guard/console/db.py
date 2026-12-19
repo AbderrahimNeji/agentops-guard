@@ -2,6 +2,7 @@
 import os
 import threading
 import time
+from pathlib import Path
 
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, Session, SQLModel, create_engine, select  # noqa: F401  (re-exported)
@@ -58,6 +59,15 @@ class AuditEvent(SQLModel, table=True):
     detail: dict = Field(default_factory=dict, sa_column=Column(JSON))
 
 
+class User(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    username: str = Field(index=True, unique=True)
+    password_hash: str
+    role: str = "viewer"                    # viewer | operator | admin
+    created_at: float = Field(default_factory=time.time)
+    disabled: bool = False
+
+
 _engine = None
 _lock = threading.Lock()
 
@@ -70,12 +80,33 @@ def engine():
     return _engine
 
 
+def database_url() -> str:
+    return os.getenv("CONSOLE_DB_URL", f"sqlite:///{ROOT / 'console.db'}")
+
+
 def _make_engine():
-    url = os.getenv("CONSOLE_DB_URL", f"sqlite:///{ROOT / 'console.db'}")
-    kw = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {}
+    url = database_url()
+    kw = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {"pool_pre_ping": True}
     eng = create_engine(url, **kw)
-    SQLModel.metadata.create_all(eng)
+    migrate(eng)
     return eng
+
+
+def alembic_config():
+    from alembic.config import Config
+    cfg = Config()
+    cfg.set_main_option("script_location", str(Path(__file__).parent / "migrations"))
+    cfg.set_main_option("sqlalchemy.url", database_url().replace("%", "%%"))
+    return cfg
+
+
+def migrate(eng) -> None:
+    """Bring the schema to the latest Alembic revision (SQLite and PostgreSQL alike)."""
+    from alembic import command
+    cfg = alembic_config()
+    with eng.begin() as conn:
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "head")
 
 
 def reset_engine(url: str) -> None:
@@ -87,3 +118,4 @@ def reset_engine(url: str) -> None:
 
 def session() -> Session:
     return Session(engine(), expire_on_commit=False)
+

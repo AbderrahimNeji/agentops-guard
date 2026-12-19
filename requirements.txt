@@ -17,6 +17,9 @@ fastapi>=0.115
 uvicorn>=0.30
 pydantic>=2.8
 sqlmodel>=0.0.22
+alembic>=1.13
+psycopg[binary]>=3.2
+pyjwt>=2.8
 # Bonus: MCP server
 mcp>=2.0
 # Tests

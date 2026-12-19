@@ -1,4 +1,4 @@
-.PHONY: setup data train api console eval test e2e mcp
+.PHONY: setup data train api console eval test e2e mcp db-upgrade db-revision
 
 setup:            ## Create venv + install deps
 	python3 -m venv .venv && .venv/bin/pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
@@ -23,6 +23,12 @@ test:
 
 e2e:              ## Playwright end-to-end tests (starts its own API + console)
 	cd web && npx playwright test
+
+db-upgrade:       ## Apply console database migrations (CONSOLE_DB_URL, default SQLite)
+	PYTHONPATH=src .venv/bin/alembic upgrade head
+
+db-revision:      ## Autogenerate a migration after changing console/db.py: make db-revision m="message"
+	PYTHONPATH=src .venv/bin/alembic revision --autogenerate -m "$(m)"
 
 mcp:              ## (bonus) expose tools as an MCP server
 	PYTHONPATH=src .venv/bin/python -m agentops_guard.tools.mcp_server

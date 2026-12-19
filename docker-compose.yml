@@ -1,17 +1,31 @@
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: agentops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentops}
+      POSTGRES_DB: agentops
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentops"]
+      interval: 5s
+      retries: 10
   api:
     build: .
     ports: ["8000:8000"]
     env_file:
-      - path: .env          # optional: GEMINI_API_KEY for online mode
+      - path: .env          # optional: GEMINI_API_KEY, AUTH_* settings
         required: false
     environment:
       CORS_ORIGINS: http://localhost:3000
-      CONSOLE_DB_URL: sqlite:////app/state/console.db
+      CONSOLE_DB_URL: postgresql+psycopg://agentops:${POSTGRES_PASSWORD:-agentops}@db:5432/agentops
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
       - ./models:/app/models      # created by `make train`
       - ./traces:/app/traces      # JSONL audit trace
-      - console-state:/app/state  # incidents, approvals, audit trail
       - hf-cache:/root/.cache/huggingface
   web:
     build:
@@ -30,4 +44,4 @@ services:
 
 volumes:
   hf-cache:
-  console-state:
+  pg-data:
