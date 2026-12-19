@@ -16,6 +16,7 @@ sentence-transformers>=3.0
 fastapi>=0.115
 uvicorn>=0.30
 pydantic>=2.8
+sqlmodel>=0.0.22
 # Bonus: MCP server
 mcp>=2.0
 # Tests

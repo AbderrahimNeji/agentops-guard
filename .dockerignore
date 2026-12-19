@@ -9,3 +9,6 @@ mlflow.db
 data/
 traces/
 models/
+web/
+.github/
+eval/results_*.md

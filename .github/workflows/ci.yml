@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  PIP_EXTRA: --extra-index-url https://download.pytorch.org/whl/cpu
+
+jobs:
+  backend:
+    name: Backend · train, test, evaluate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install $PIP_EXTRA -r requirements.txt
+      - name: Download LogHub HDFS sample
+        run: python scripts/download_data.py
+      - name: Train detector (CRISP-DM, MLflow)
+        run: PYTHONPATH=src python -m agentops_guard.ml.train
+      - name: Unit and API tests
+        run: PYTHONPATH=src pytest -q
+      - name: Scenario evaluation (offline LLM mode)
+        run: PYTHONPATH=src python eval/run_eval.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: detector-model
+          path: models/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: eval/results_offline.md
+
+  frontend:
+    name: Console · lint, typecheck, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx eslint src e2e
+      - run: npm run typecheck
+      - run: npx next build
+
+  e2e:
+    name: End-to-end · Playwright
+    needs: [backend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install $PIP_EXTRA -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: detector-model
+          path: models/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run Playwright
+        working-directory: web
+        env:
+          PYTHON: python
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: web/playwright-report/

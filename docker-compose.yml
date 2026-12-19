@@ -5,10 +5,21 @@ services:
     env_file:
       - path: .env          # optional: GEMINI_API_KEY for online mode
         required: false
+    environment:
+      CORS_ORIGINS: http://localhost:3000
+      CONSOLE_DB_URL: sqlite:////app/state/console.db
     volumes:
       - ./models:/app/models      # created by `make train`
       - ./traces:/app/traces      # JSONL audit trace
+      - console-state:/app/state  # incidents, approvals, audit trail
       - hf-cache:/root/.cache/huggingface
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports: ["3000:3000"]
+    depends_on: [api]
   mlflow:
     image: ghcr.io/mlflow/mlflow:latest
     command: mlflow ui --host 0.0.0.0 --backend-store-uri sqlite:////work/mlflow.db --default-artifact-root /work/mlruns
@@ -19,3 +30,4 @@ services:
 
 volumes:
   hf-cache:
+  console-state:

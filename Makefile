@@ -1,7 +1,7 @@
-.PHONY: setup data train api eval test mcp
+.PHONY: setup data train api console eval test e2e mcp
 
 setup:            ## Create venv + install deps
-	python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+	python3 -m venv .venv && .venv/bin/pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
 
 data:             ## Download LogHub HDFS sample + labels
 	.venv/bin/python scripts/download_data.py
@@ -12,11 +12,17 @@ train:            ## CRISP-DM: prepare data, train + compare models, log to MLfl
 api:              ## Run the FastAPI service on :8000
 	PYTHONPATH=src .venv/bin/uvicorn agentops_guard.api.main:app --reload
 
+console:          ## Run the operations console on :3000 (needs `make api`)
+	npm --prefix web install && npm --prefix web run dev
+
 eval:             ## Run all scenarios -> eval/results_<online|offline>.md
 	PYTHONPATH=src .venv/bin/python eval/run_eval.py
 
 test:
 	PYTHONPATH=src .venv/bin/pytest -q
+
+e2e:              ## Playwright end-to-end tests (starts its own API + console)
+	cd web && npx playwright test
 
 mcp:              ## (bonus) expose tools as an MCP server
 	PYTHONPATH=src .venv/bin/python -m agentops_guard.tools.mcp_server
