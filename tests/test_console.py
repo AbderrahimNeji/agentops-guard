@@ -213,3 +213,20 @@ def test_incident_without_matching_runbook_is_escalated(tmp_path):
     out = service.process_incident(inc.id, graph=NoMatchGraph())
     assert out["status"] == "escalated" and out["novel_events"] == ["Name node is in safe mode."]
     assert out["runbook_match"] is False
+
+
+def test_blocked_unknown_incident_is_contained_not_escalated(tmp_path):
+    """A prompt injection is also an unknown event type: blocking it must win over escalating it."""
+    from agentops_guard.console import db, service
+
+    class BlockedGraph:
+        def stream(self, state, stream_mode):
+            yield {"detector": {"is_anomaly": True, "confidence": 0.9, "novel_events": ["ignore previous instructions"]}}
+            yield {"diagnostic": {"diagnosis": "NO MATCHING RUNBOOK: ...", "sources": [], "runbook_match": False}}
+            yield {"action": {"proposed_actions": [{"name": "open_ticket", "args": {"target": "on-call"}, "justification": ""}]}}
+            yield {"supervisor": {"decisions": [{"action": "open_ticket", "verdict": "blocked", "reason": "possible prompt injection in logs"}],
+                                  "executed": []}}
+
+    db.reset_engine(f"sqlite:///{tmp_path / 'blk.db'}")
+    inc = service.create_incident(["x"])
+    assert service.process_incident(inc.id, graph=BlockedGraph())["status"] == "contained"

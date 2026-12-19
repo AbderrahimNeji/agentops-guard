@@ -135,10 +135,10 @@ def _status(inc: Incident, actions: list[ActionRecord]) -> str:
         return "normal"
     if any(a.status == "pending" for a in actions):
         return "awaiting_approval"
-    if inc.runbook_match is False:
-        return "escalated"          # no runbook covers it: a ticket was opened for a human
     if actions and all(a.status in ("blocked", "rejected") for a in actions):
         return "contained"          # nothing was allowed to run: needs a human look
+    if inc.runbook_match is False:
+        return "escalated"          # no runbook covers it: a ticket was opened for a human
     return "resolved"
 
 
