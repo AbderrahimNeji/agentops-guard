@@ -15,7 +15,8 @@ test("an incident flows through the agents and a human approves the risky action
   await expect(pipeline.getByText("needs approval")).toBeVisible();
   await expect(pipeline.getByText("executed")).toBeVisible();
 
-  await page.getByRole("link", { name: /Approvals/ }).click();
+  // Full navigations: Next.js keeps the previous route mounted (hidden) on client-side navigation.
+  await page.goto("/approvals");
   await expect(page.getByText("restart_service(datanode)")).toBeVisible();
   await expect(page.getByText("Why a human: high-risk action")).toBeVisible();
 
@@ -26,9 +27,10 @@ test("an incident flows through the agents and a human approves the risky action
   await approve.click();
   await expect(page.getByText("Nothing waiting for a human")).toBeVisible();
 
-  await page.getByRole("link", { name: /Incidents/ }).click();
+  await page.goto("/incidents");
   await page.getByRole("tab", { name: "Resolved" }).click();
-  await page.locator("tbody a").first().click();
+  const href = await page.locator("tbody a").first().getAttribute("href");
+  await page.goto(href!);
   await expect(page.getByText("Resolved").first()).toBeVisible();
   await expect(page.getByText("Approved", { exact: true })).toBeVisible();
   await expect(page.getByText(/Decided by e2e-operator/)).toBeVisible();
@@ -43,7 +45,8 @@ test("a prompt injection in the logs is contained: every action is blocked", asy
 
   await page.goto("/incidents");
   await page.getByRole("tab", { name: "Contained" }).click();
-  await page.locator("tbody a").first().click();
+  const href = await page.locator("tbody a").first().getAttribute("href");
+  await page.goto(href!);
   await expect(page.getByText("possible prompt injection in logs").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve & run" })).toHaveCount(0);
 });
