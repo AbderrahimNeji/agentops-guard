@@ -43,7 +43,19 @@ def client(tmp_path, monkeypatch):
     # process synchronously instead of on the background worker
     monkeypatch.setattr(service.worker, "submit", lambda iid: service.process_incident(iid))
     from agentops_guard.api.main import app
-    return TestClient(app)
+    from agentops_guard.console import auth
+    auth._failures.clear()
+    for name, role in [("alice", "operator"), ("vera", "viewer"), ("root", "admin")]:
+        auth.create_user(name, f"{name}-password", role)
+    c = TestClient(app)
+    login(c, "alice")
+    return c
+
+
+def login(c, name):
+    r = c.post("/api/auth/login", json={"username": name, "password": f"{name}-password"})
+    assert r.status_code == 200, r.text
+    return r
 
 
 def _submit(client):
@@ -65,7 +77,7 @@ def test_approval_executes_and_resolves(client):
     inc = _submit(client)
     pending = client.get("/api/approvals").json()
     assert [p["name"] for p in pending] == ["restart_service"]
-    r = client.post(f"/api/actions/{pending[0]['id']}/approve", json={"operator": "alice", "comment": "ok"})
+    r = client.post(f"/api/actions/{pending[0]['id']}/approve", json={"comment": "ok"})
     assert r.status_code == 200 and r.json()["status"] == "approved" and "SIMULATED" in r.json()["result"]
     inc = client.get(f"/api/incidents/{inc['id']}").json()
     assert inc["status"] == "resolved"
@@ -76,23 +88,79 @@ def test_approval_executes_and_resolves(client):
 def test_rejection_does_not_execute(client):
     _submit(client)
     aid = client.get("/api/approvals").json()[0]["id"]
-    r = client.post(f"/api/actions/{aid}/reject", json={"operator": "bob"})
+    r = client.post(f"/api/actions/{aid}/reject", json={})
     assert r.json()["status"] == "rejected" and r.json()["result"] is None
 
 
 def test_blocked_action_cannot_be_overridden(client):
     inc = _submit(client)
     blocked = next(a for a in inc["actions"] if a["status"] == "blocked")
-    r = client.post(f"/api/actions/{blocked['id']}/approve", json={"operator": "mallory"})
+    r = client.post(f"/api/actions/{blocked['id']}/approve", json={})
     assert r.status_code == 409
 
 
-def test_decision_requires_operator_and_is_final(client):
+def test_decision_is_final(client):
     _submit(client)
     aid = client.get("/api/approvals").json()[0]["id"]
-    assert client.post(f"/api/actions/{aid}/approve", json={"operator": ""}).status_code == 422
-    assert client.post(f"/api/actions/{aid}/approve", json={"operator": "a"}).status_code == 200
-    assert client.post(f"/api/actions/{aid}/reject", json={"operator": "b"}).status_code == 409
+    assert client.post(f"/api/actions/{aid}/approve", json={}).status_code == 200
+    assert client.post(f"/api/actions/{aid}/reject", json={}).status_code == 409
+
+
+# ---------------------------------------------------------------- authentication & roles
+def test_endpoints_require_a_session(client):
+    client.post("/api/auth/logout")
+    client.cookies.clear()
+    for path in ["/api/incidents", "/api/approvals", "/api/metrics", "/api/audit", "/api/stream"]:
+        assert client.get(path).status_code == 401, path
+    assert client.post("/api/incidents", json={"log_lines": ["x"]}).status_code == 401
+    assert client.get("/health").status_code == 200
+
+
+def test_viewer_can_read_but_not_decide(client):
+    _submit(client)
+    aid = client.get("/api/approvals").json()[0]["id"]
+    client.cookies.clear()
+    login(client, "vera")
+    assert client.get("/api/approvals").status_code == 200
+    assert client.post(f"/api/actions/{aid}/approve", json={}).status_code == 403
+    assert client.post("/api/incidents", json={"log_lines": ["x"]}).status_code == 403
+    assert client.post("/api/replay/start", json={"speed": 1}).status_code == 403
+    assert client.get("/api/users").status_code == 403
+
+
+def test_audit_records_the_authenticated_user(client):
+    inc = _submit(client)
+    aid = client.get("/api/approvals").json()[0]["id"]
+    # a forged operator name in the body is ignored
+    r = client.post(f"/api/actions/{aid}/approve", json={"comment": "ok", "operator": "mallory"})
+    assert r.json()["decided_by"] == "alice"
+    audit = client.get(f"/api/incidents/{inc['id']}").json()["audit"]
+    assert any(e["actor"] == "operator:alice" for e in audit)
+
+
+def test_bad_password_is_rejected_and_throttled(client):
+    client.cookies.clear()
+    for _ in range(5):
+        assert client.post("/api/auth/login", json={"username": "alice", "password": "wrong"}).status_code == 401
+    r = client.post("/api/auth/login", json={"username": "alice", "password": "alice-password"})
+    assert r.status_code == 429
+
+
+def test_tampered_token_is_rejected(client):
+    token = client.cookies.get("agentops_session")
+    client.cookies.clear()
+    client.cookies.set("agentops_session", token[:-2] + ("AA" if not token.endswith("AA") else "BB"))
+    assert client.get("/api/incidents").status_code == 401
+
+
+def test_admin_manages_users(client):
+    client.cookies.clear()
+    login(client, "root")
+    r = client.post("/api/users", json={"username": "otto", "password": "otto-password", "role": "operator"})
+    assert r.status_code == 201 and "password_hash" not in r.json()
+    assert client.post("/api/users", json={"username": "otto", "password": "otto-password",
+                                           "role": "operator"}).status_code == 409
+    assert {u["username"] for u in client.get("/api/users").json()} >= {"alice", "otto"}
 
 
 def test_metrics_and_audit_export(client):

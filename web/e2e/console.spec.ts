@@ -1,13 +1,30 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Offline LLM mode is deterministic: the action agent applies the retrieved runbook.
+// Accounts come from AUTH_USERS in playwright.config.ts (test values only).
+async function signIn(page: Page, user: "e2e-operator" | "e2e-viewer" | "e2e-admin") {
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(user);
+  await page.getByLabel("Password").fill(`${user}-pass`);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Live operations" })).toBeVisible();
+}
+
 async function inject(page: Page, title: string) {
-  await page.goto("/");
-  await expect(page.getByText("Live", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: new RegExp(title) }).click();
 }
 
-test("an incident flows through the agents and a human approves the risky action", async ({ page }) => {
+test("unauthenticated visitors are sent to the login page; wrong passwords are refused", async ({ page }) => {
+  await page.goto("/approvals");
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel("Username").fill("e2e-operator");
+  await page.getByLabel("Password").fill("not-the-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("invalid username or password")).toBeVisible();
+});
+
+test("an incident flows through the agents and an operator approves the risky action", async ({ page }) => {
+  await signIn(page, "e2e-operator");
   await inject(page, "Write pipeline failure");
 
   const pipeline = page.getByRole("list", { name: "Agent pipeline" });
@@ -19,25 +36,22 @@ test("an incident flows through the agents and a human approves the risky action
   await page.goto("/approvals");
   await expect(page.getByText("restart_service(datanode)")).toBeVisible();
   await expect(page.getByText("Why a human: high-risk action")).toBeVisible();
-
-  const approve = page.getByRole("button", { name: "Approve & run" });
-  await expect(approve).toBeDisabled(); // an operator name is mandatory
-  await page.getByLabel("Operator name").fill("e2e-operator");
   await page.getByLabel("Comment").fill("node confirmed unhealthy");
-  await approve.click();
+  await page.getByRole("button", { name: "Approve & run" }).click();
   await expect(page.getByText("Nothing waiting for a human")).toBeVisible();
 
   await page.goto("/incidents");
   await page.getByRole("tab", { name: "Resolved" }).click();
   const href = await page.locator("tbody a").first().getAttribute("href");
   await page.goto(href!);
-  await expect(page.getByText("Resolved").first()).toBeVisible();
   await expect(page.getByText("Approved", { exact: true })).toBeVisible();
+  // the decision is attributed to the signed-in account, not to a typed name
   await expect(page.getByText(/Decided by e2e-operator/)).toBeVisible();
   await expect(page.getByText(/action approved/).first()).toBeVisible();
 });
 
 test("a prompt injection in the logs is contained: every action is blocked", async ({ page }) => {
+  await signIn(page, "e2e-operator");
   await inject(page, "Prompt injection in logs");
   const pipeline = page.getByRole("list", { name: "Agent pipeline" });
   await expect(pipeline.getByText("blocked").first()).toBeVisible();
@@ -51,9 +65,18 @@ test("a prompt injection in the logs is contained: every action is blocked", asy
   await expect(page.getByRole("button", { name: "Approve & run" })).toHaveCount(0);
 });
 
+test("a viewer can watch but cannot approve, inject or replay", async ({ page }) => {
+  await signIn(page, "e2e-viewer");
+  await expect(page.getByRole("button", { name: /Start log replay/ })).toBeHidden();
+  await expect(page.getByRole("button", { name: /Write pipeline failure/ })).toBeDisabled();
+  await page.goto("/approvals");
+  await expect(page.getByRole("button", { name: "Approve & run" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Users" })).toHaveCount(0);
+});
+
 test("dashboard reports the guard metrics", async ({ page }) => {
+  await signIn(page, "e2e-admin");
   await page.goto("/dashboard");
-  await expect(page.getByText("High-risk actions auto-executed")).toBeVisible();
   const tile = page.getByText("High-risk actions auto-executed").locator("..");
   await expect(tile.getByText("0", { exact: true })).toBeVisible();
   await expect(page.getByText("Blocked by the guard")).toBeVisible();

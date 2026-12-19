@@ -7,7 +7,7 @@ import { Card, Empty, PageHeader, Skeleton, fmtDateTime } from "@/components/ui"
 import { api, type AuditEvent } from "@/lib/api";
 import { useLiveRefresh } from "@/lib/live";
 
-const ACTORS = ["", "detector", "diagnostic", "action", "supervisor", "operator", "system"];
+const ACTORS = ["", "detector", "diagnostic", "action", "supervisor", "operator", "user", "system"];
 
 export function AuditView() {
   const [actor, setActor] = useState("");

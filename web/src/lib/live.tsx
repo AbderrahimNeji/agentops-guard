@@ -50,7 +50,7 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
   }, [refreshHealth, refreshApprovals]);
 
   useEffect(() => {
-    const es = new EventSource(`${API}/api/stream`);
+    const es = new EventSource(`${API}/api/stream`, { withCredentials: true });
     es.onopen = () => setConnected(true);
     es.onerror = () => setConnected(false);
     es.onmessage = (m) => {

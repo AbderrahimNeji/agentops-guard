@@ -94,24 +94,54 @@ export interface LiveEvent {
   [k: string]: unknown;
 }
 
+export type Role = "viewer" | "operator" | "admin";
+export interface User {
+  id: number;
+  username: string;
+  role: Role;
+  created_at: number;
+  disabled: boolean;
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+/** Called on any 401 so the app can send the user back to the login page. */
+let onUnauthorized: () => void = () => {};
+export function setUnauthorizedHandler(fn: () => void) {
+  onUnauthorized = fn;
+}
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(`${API}${path}`, {
     ...init,
+    credentials: "include", // httpOnly session cookie
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
     cache: "no-store",
   });
+  if (r.status === 401 && !path.startsWith("/api/auth/")) onUnauthorized();
   if (!r.ok) {
     let msg = `${r.status}`;
     try {
       const body = await r.json();
       msg = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
     } catch {}
-    throw new Error(msg);
+    throw new ApiError(r.status, msg);
   }
   return r.json() as Promise<T>;
 }
 
 export const api = {
+  login: (username: string, password: string) =>
+    req<User>("/api/auth/login", { method: "POST", body: JSON.stringify({ username, password }) }),
+  logout: () => req<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+  me: () => req<User>("/api/auth/me"),
+  users: () => req<User[]>("/api/users"),
+  createUser: (username: string, password: string, role: Role) =>
+    req<User>("/api/users", { method: "POST", body: JSON.stringify({ username, password, role }) }),
   health: () => req<Health>("/api/health"),
   incidents: (status?: string) =>
     req<Incident[]>(`/api/incidents?limit=200${status ? `&status=${status}` : ""}`),
@@ -119,10 +149,10 @@ export const api = {
   submit: (log_lines: string[]) =>
     req<Incident>("/api/incidents", { method: "POST", body: JSON.stringify({ log_lines }) }),
   approvals: () => req<Approval[]>("/api/approvals"),
-  decide: (id: number, approve: boolean, operator: string, comment: string) =>
+  decide: (id: number, approve: boolean, comment: string) =>
     req<Action>(`/api/actions/${id}/${approve ? "approve" : "reject"}`, {
       method: "POST",
-      body: JSON.stringify({ operator, comment }),
+      body: JSON.stringify({ comment }),
     }),
   metrics: () => req<Metrics>("/api/metrics"),
   audit: (q: Record<string, string>) =>

@@ -22,7 +22,13 @@ export default defineConfig({
     {
       command: `rm -f ${DB.replace("sqlite:///", "")} && cd .. && PYTHONPATH=src ${process.env.PYTHON ?? ".venv/bin/python"} -m uvicorn agentops_guard.api.main:app --port ${API_PORT}`,
       url: `http://localhost:${API_PORT}/health`,
-      env: { GEMINI_API_KEY: "", CONSOLE_DB_URL: DB, CORS_ORIGINS: `http://localhost:${WEB_PORT}` },
+      env: {
+        GEMINI_API_KEY: "",
+        CONSOLE_DB_URL: DB,
+        CORS_ORIGINS: `http://localhost:${WEB_PORT}`,
+        AUTH_SECRET: "e2e-secret-not-for-production",
+        AUTH_USERS: "e2e-operator:e2e-operator-pass:operator,e2e-viewer:e2e-viewer-pass:viewer,e2e-admin:e2e-admin-pass:admin",
+      },
       timeout: 120_000,
       reuseExistingServer: false,
     },

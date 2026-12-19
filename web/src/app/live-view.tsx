@@ -7,6 +7,7 @@ import { FlaskConical, Radio, ShieldAlert, Siren, Terminal } from "lucide-react"
 import { Pipeline } from "@/components/pipeline";
 import { Badge, Button, Card, CardHeader, Empty, IncidentStatusBadge, PageHeader, fmtMs, fmtTime, runbookLabel } from "@/components/ui";
 import { api, type Scenario } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { useLive } from "@/lib/live";
 
 export function LiveView() {
@@ -82,6 +83,7 @@ function LogTerminal() {
 }
 
 function Scenarios() {
+  const { can } = useAuth();
   const [items, setItems] = useState<Scenario[]>([]);
   const [sent, setSent] = useState<string | null>(null);
   useEffect(() => {
@@ -104,7 +106,8 @@ function Scenarios() {
           <button
             key={s.id}
             onClick={() => run(s)}
-            disabled={sent === s.id}
+            disabled={sent === s.id || !can("operator")}
+            title={can("operator") ? undefined : "Operators only"}
             className="flex items-center justify-between rounded-lg border border-line bg-panel-2 px-3 py-2 text-left text-sm transition-colors hover:border-zinc-600 disabled:opacity-60"
           >
             <span className="inline-flex items-center gap-2">

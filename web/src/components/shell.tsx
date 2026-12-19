@@ -5,9 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  Activity, BarChart3, FileClock, Gauge, Pause, Play, Radio, ScrollText, ShieldCheck, Siren, UserCheck,
+  Activity, BarChart3, FileClock, Gauge, LogOut, Pause, Play, Radio, ScrollText, ShieldCheck, Siren, UserCheck, Users,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { useLive } from "@/lib/live";
 import { Button } from "./ui";
 
@@ -18,11 +19,13 @@ const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
   { href: "/audit", label: "Audit trail", icon: FileClock },
   { href: "/policy", label: "Guard policy", icon: ScrollText },
+  { href: "/users", label: "Users", icon: Users, admin: true },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { pendingApprovals } = useLive();
+  const { user, can, logout } = useAuth();
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-line bg-panel">
@@ -36,7 +39,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <nav className="flex flex-1 flex-col gap-0.5 px-3" aria-label="Main">
-          {NAV.map(({ href, label, icon: Icon, badge }) => {
+          {NAV.filter((n) => !n.admin || can("admin")).map(({ href, label, icon: Icon, badge }) => {
             const active = href === "/" ? path === "/" : path.startsWith(href);
             return (
               <Link
@@ -58,8 +61,20 @@ export function Shell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="border-t border-line px-5 py-4 text-[11px] leading-relaxed text-muted">
-          LogHub HDFS · actions are simulated
+        <div className="space-y-3 border-t border-line px-4 py-4">
+          <div className="flex items-center gap-2.5">
+            <div className="grid h-8 w-8 place-items-center rounded-full bg-panel-2 text-xs font-semibold uppercase">
+              {user?.username.slice(0, 2)}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm">{user?.username}</div>
+              <div className="text-[11px] text-muted">{user?.role}</div>
+            </div>
+            <button onClick={logout} className="rounded-lg p-1.5 text-muted hover:bg-panel-2 hover:text-fg" aria-label="Sign out" title="Sign out">
+              <LogOut className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+          <div className="text-[11px] text-muted">LogHub HDFS · actions are simulated</div>
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -72,6 +87,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
 function TopBar() {
   const { connected, health, refreshHealth } = useLive();
+  const { can } = useAuth();
   const [busy, setBusy] = useState(false);
   const [speed, setSpeed] = useState(2);
   const replay = health?.replay;
@@ -110,7 +126,7 @@ function TopBar() {
           <Gauge className="h-3 w-3" aria-hidden /> {health.queue} queued
         </span>
       )}
-      <div className="ml-auto flex items-center gap-2">
+      <div className={clsx("ml-auto items-center gap-2", can("operator") ? "flex" : "hidden")}>
         {replay && (
           <span className="hidden text-xs tabular-nums text-muted lg:inline">
             Replay {replay.position}/{replay.total} blocks

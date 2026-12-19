@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
-import { Shell } from "@/components/shell";
-import { LiveProvider } from "@/lib/live";
+import { Gate } from "@/components/gate";
+import { AuthProvider } from "@/lib/auth";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -18,9 +18,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
       <body>
         <Suspense fallback={<div className="min-h-screen bg-bg" />}>
-          <LiveProvider>
-            <Shell>{children}</Shell>
-          </LiveProvider>
+          <AuthProvider>
+            <Gate>{children}</Gate>
+          </AuthProvider>
         </Suspense>
       </body>
     </html>
