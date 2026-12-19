@@ -57,7 +57,7 @@ CRITERIA = ["grounded", "correct", "specific"]
 def judge_client(model: str):
     from langchain_google_genai import ChatGoogleGenerativeAI
     return ChatGoogleGenerativeAI(model=model, google_api_key=os.environ["GEMINI_API_KEY"], temperature=0.0,
-                                  timeout=60, max_retries=3)
+                                  timeout=60, max_retries=1)
 
 
 def parse_verdict(text: str) -> dict:
@@ -115,9 +115,22 @@ def main(limit: int | None = None) -> None:
             if row["llm_failed"]:
                 rows.append({**row, "verdict": None})
                 continue
-            llm._pace()
-            msg = judge.invoke(JUDGE_PROMPT.format(evidence=evidence, family=b["expected_runbook"], runbook=runbook,
-                                                   diagnosis=strip_markers(text)))
+            prompt = JUDGE_PROMPT.format(evidence=evidence, family=b["expected_runbook"], runbook=runbook,
+                                         diagnosis=strip_markers(text))
+            msg = None
+            for attempt in range(4):  # the judge API returns transient 503/504 under load
+                llm._pace()
+                try:
+                    msg = judge.invoke(prompt)
+                    break
+                except Exception as e:
+                    row["judge_error"] = repr(e)[:200]
+                    time.sleep(10 * (attempt + 1))
+            if msg is None:
+                row["verdict"] = None
+                rows.append(row)
+                continue
+            row.pop("judge_error", None)
             meta = getattr(msg, "usage_metadata", None) or {}
             judge_usage["input_tokens"] += meta.get("input_tokens", 0)
             judge_usage["output_tokens"] += meta.get("output_tokens", 0)
@@ -139,6 +152,7 @@ def summarise(rows: list[dict], system: str) -> dict:
     mine = [r for r in rows if r["system"] == system]
     judged = [r for r in mine if r.get("verdict")]
     s = {"n": len(mine), "judged": len(judged), "llm_failed": sum(r["llm_failed"] for r in mine),
+         "judge_failed": sum(1 for r in mine if r.get("judge_error")),
          "names_runbook": sum(r["names_runbook"] for r in mine),
          "pass": sum(r["verdict"]["pass"] for r in judged)}
     for c in CRITERIA:
@@ -170,11 +184,12 @@ def write_report(rows, judge_model, gen_usage, judge_usage) -> None:
                      f"{f2(x['correct'])} | {f2(x['specific'])} | {x['names_runbook']}/{x['n']} |")
     lines += [
         "",
-        f"LLM failures during generation: {s['llm']['llm_failed']}. "
+        f"LLM failures during generation: {s['llm']['llm_failed']}. Judge calls that failed after retries: "
+        f"{s['llm']['judge_failed'] + s['template']['judge_failed']} (not counted in the scores). "
         f"Tokens: generator {gen_usage['input_tokens']} in / {gen_usage['output_tokens']} out over {gen_usage['calls']} calls; "
         f"judge {judge_usage['input_tokens']} in / {judge_usage['output_tokens']} out.",
         "",
-        "Caveats: one judge model, one run, 35 blocks from 4 runbook families; an LLM judge can share blind spots with",
+        f"Caveats: one judge model, one run, {s['llm']['n']} blocks from {len(fam)} runbook families; an LLM judge can share blind spots with",
         "the generator. Per-item verdicts and reasons are in `eval/judge_details.jsonl` for manual review.",
     ]
     (ROOT / "eval/judge_results.md").write_text("\n".join(lines) + "\n")

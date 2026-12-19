@@ -17,3 +17,10 @@ def test_labelled_incidents_become_training_rows():
     assert list(X.columns) == b["columns"] and X.shape == (2, len(b["columns"]))
     assert list(y) == [0, 1] and blocks == {"blk_123"}
     assert X.iloc[0].sum() == 1  # the one line matched one template
+
+
+def test_loghub_and_drain_templates_are_matched_by_fragments():
+    from agentops_guard.ml.full_scale import fits
+    assert fits("[*]Receiving block[*]src:[*]dest:[*]", "Receiving block <*> src: /<*> dest: /<*>")
+    assert not fits("[*]Received block[*]of size[*]from[*]", "Receiving block <*> src: /<*> dest: /<*>")
+    assert not fits("[*]src:[*]Receiving block[*]", "Receiving block <*> src: /<*>")  # order matters

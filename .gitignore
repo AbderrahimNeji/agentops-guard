@@ -5,6 +5,7 @@ __pycache__/
 mlruns/
 data/raw/*
 data/processed/*
+data/full/
 !data/**/.gitkeep
 models/*.joblib
 traces/*.jsonl

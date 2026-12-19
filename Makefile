@@ -1,4 +1,4 @@
-.PHONY: retrain setup data train api console eval test e2e mcp db-upgrade db-revision
+.PHONY: full-scale judge retrain setup data train api console eval test e2e mcp db-upgrade db-revision
 
 setup:            ## Create venv + install deps
 	python3 -m venv .venv && .venv/bin/pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
@@ -8,6 +8,13 @@ data:             ## Download LogHub HDFS sample + labels
 
 train:            ## CRISP-DM: prepare data, train + compare models, log to MLflow
 	PYTHONPATH=src .venv/bin/python -m agentops_guard.ml.train
+
+full-scale:       ## Full LogHub HDFS_v1 experiment (575k blocks, count models + DeepLog-style LSTM)
+	@test -f data/full/HDFS_v1.zip || (mkdir -p data/full && curl -L --retry 5 -o data/full/HDFS_v1.zip "https://zenodo.org/api/records/8196385/files/HDFS_v1.zip/content")
+	PYTHONPATH=src .venv/bin/python -m agentops_guard.ml.full_scale
+
+judge:            ## LLM-as-judge of the diagnoses (needs GEMINI_API_KEY and JUDGE_MODEL)
+	PYTHONPATH=src:. .venv/bin/python eval/judge_diagnoses.py
 
 retrain:          ## Retrain the detector with operator labels from the console (add PROMOTE=1 to deploy)
 	PYTHONPATH=src .venv/bin/python -m agentops_guard.ml.feedback_retrain $(if $(PROMOTE),--promote,)
