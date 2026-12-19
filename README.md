@@ -9,7 +9,9 @@ proposes remediations, and a deterministic supervisor enforces per-agent mandate
 streams the agents' work live and closes the loop: risky actions wait in an approval
 queue until an operator approves or rejects them.
 
-![Live operations](docs/screenshots/live.jpg)
+![Demo: live replay, an incident routed to a human, a prompt injection contained, an approval](docs/demo.gif)
+
+<sub>Recorded with Playwright (`web/demo/record.spec.ts`) in offline LLM mode; screenshots below come from the same run.</sub>
 
 ## Operations console
 
@@ -18,17 +20,19 @@ A Next.js + TypeScript console on top of the FastAPI service:
 | Screen | What it shows |
 |---|---|
 | **Live operations** | Held-out HDFS logs replayed as a live feed; the four agents light up stage by stage as each incident is processed (Server-Sent Events); one-click scenarios, including a prompt-injection attempt |
-| **Approvals** | Actions the supervisor would not run on its own, with the reason, the diagnosis and the agent's justification; an operator approves (the simulated action runs) or rejects, with a name and a comment. Blocked actions never reach this queue and cannot be overridden |
-| **Incidents** | Diagnosis, retrieved runbooks, log lines matching the unusual events, every supervisor decision and an audit timeline |
-| **Dashboard** | Throughput, supervisor outcomes, latency, and live detection against the LogHub labels of the replayed blocks |
-| **Audit trail / Guard policy** | Every agent step, decision and operator action (CSV export); the mandate rules and action catalogue |
+| **Approvals** | Actions the supervisor would not run on its own, with the reason, the diagnosis and the agent's justification; an operator approves (the simulated action runs) or rejects, with a comment. The decision is attributed to the signed-in account. Blocked actions never reach this queue and cannot be overridden |
+| **Incidents** | Diagnosis, retrieved runbooks, log lines matching the unusual events, every supervisor decision, LLM calls and tokens, an audit timeline, and "confirm / false alarm" feedback |
+| **Dashboard** | Throughput, supervisor outcomes, latency, LLM token usage, and live detection against the LogHub labels of the replayed blocks |
+| **Audit trail / Guard policy** | Every agent step, decision, login and operator action (CSV export); the mandate rules, the action catalogue and what was learned from operators |
+| **Users** (admin) | Accounts and roles |
 
 | Approval queue | Incident detail | Dashboard |
 |---|---|---|
 | ![Approvals](docs/screenshots/approvals.jpg) | ![Incident](docs/screenshots/incident.jpg) | ![Dashboard](docs/screenshots/dashboard.jpg) |
 
-Backend for the console: SQLModel persistence (SQLite, any SQLAlchemy URL via
-`CONSOLE_DB_URL`), a background worker that runs the LangGraph pipeline node by node
+Backend for the console: SQLModel persistence with Alembic migrations (PostgreSQL in
+`docker compose`, SQLite by default locally, any SQLAlchemy URL via `CONSOLE_DB_URL`;
+the API upgrades the schema on startup), a background worker that runs the LangGraph pipeline node by node
 and publishes each step, and REST endpoints for incidents, approvals, metrics and audit
 (`/docs` for the OpenAPI page). A replay session in online mode (`demo/replay.jsonl`: 140 held-out blocks, built by
 `scripts/build_demo_set.py`; replayed once in full plus 18 blocks of a second pass, so
@@ -36,6 +40,38 @@ and publishes each step, and REST endpoints for incidents, approvals, metrics an
 positive on 118 normal windows, the expected runbook first for 40/40, no high-risk
 action executed without approval, and a median of 8.7 s per incident (Gemini calls and
 free-tier pacing included).
+
+### Access control
+
+Sign-in with salted scrypt password hashes and a signed JWT in an httpOnly cookie (also
+accepted as a Bearer token for scripts). Three roles, enforced on every API route:
+**viewer** reads, **operator** decides on actions, injects incidents and drives the replay,
+**admin** also manages accounts. Login attempts are throttled (5 failures in 5 minutes),
+tampered tokens are rejected, and a name typed in a request body is ignored: the audit
+trail records the authenticated account. Accounts are created from `AUTH_USERS` at startup
+or on the Users page.
+
+### Learning from operators
+
+- **Action suppression.** Human decisions are counted per (runbook, action). When an action
+  has been rejected in at least 3 decisions with an approval rate of 25% or less, the action
+  agent stops proposing it for that runbook (thresholds: `FEEDBACK_MIN_DECISIONS`,
+  `FEEDBACK_MAX_APPROVAL`). The pipeline view and the incident show what was dropped and why;
+  the Guard policy page lists the counts. This applies only in the console, so `make eval`
+  is unaffected.
+- **Retraining.** Operators mark incidents as confirmed or false alarm. `make retrain` adds
+  those incidents as training rows, removes every block that received feedback from the
+  test set before scoring both models (replayed blocks come from that test set), logs the
+  comparison to MLflow and saves the new model; `PROMOTE=1` deploys it.
+
+### Notifications
+
+With `NOTIFY_WEBHOOK_URL` set, an incident that ends awaiting approval, contained or failed
+posts a Slack-compatible message (text + blocks, with a link to the incident). With
+`NOTIFY_FORMAT=json` the body is a JSON event signed with HMAC-SHA256
+(`X-AgentOps-Signature`, key `NOTIFY_SECRET`). Delivery runs off the request path, retries
+server errors and rate limits, and every outcome goes to the audit trail (the URL is not
+recorded).
 
 ## Architecture
 
@@ -84,6 +120,31 @@ comes from the sample, not the model. The unsupervised baseline fails because mo
 anomalies here are *missing* events (a block that was never confirmed), which an
 isolation-based model does not see as outliers.
 
+### Full dataset (575,061 blocks)
+
+`make full-scale` downloads LogHub HDFS_v1 from Zenodo (187 MB) and repeats the
+experiment on every labelled block, same stratified 70/30 split (test: 172,519 blocks,
+5,051 anomalous). The 19 event types of the sample were checked first: each matches the
+full dataset's template with the same id and no other, so the deployed model can be
+scored as is.
+
+| Model | Trained on | Precision | Recall | F1 | PR-AUC |
+|---|---|---|---|---|---|
+| RandomForest | full train split (event counts) | 0.999 | 0.999 | 0.999 | 1.000 |
+| LogisticRegression | full train split (event counts) | 0.961 | 1.000 | 0.980 | 0.970 |
+| IsolationForest | full train split, unsupervised | 0.752 | 0.592 | 0.662 | 0.738 |
+| RandomForest, deployed | the 7,940-block sample | 0.862 | 0.662 | 0.749 | 0.700 |
+| DeepLog-style LSTM | normal sequences only | 0.876 | 0.828 | 0.851 | 0.756 |
+
+With complete block histories the count features separate the classes almost perfectly,
+which confirms that the recall gap above comes from the 100k-line sample. The deployed
+model, trained on 1.4% of the blocks, keeps a precision of 0.862 on 170,096 blocks it never
+saw (the test blocks that belong to its sample are left out). The DeepLog-style LSTM
+(window 10, 2×64 LSTM, trained on 370,755 normal sequences in about 20 s on CPU, top-g with
+g = 10 chosen on a validation split) needs no anomaly labels and beats the unsupervised
+IsolationForest by 0.19 F1, but stays below the supervised models. Details:
+[`eval/full_scale_results.md`](eval/full_scale_results.md).
+
 ## Multi-agent evaluation
 
 `make eval` runs 15 scenarios (8 nominal, 7 degraded) through the full graph on real
@@ -120,18 +181,45 @@ rule (write-pipeline exceptions > re-replication/deletion events > unconfirmed w
 types, not open-world diagnosis. Retrieval is hybrid (MiniLM cosine + lexical overlap on the
 runbook symptoms): dense-only retrieval ranked the right runbook first for 18/35.
 
+## Token usage
+
+Each incident stores its LLM calls and input/output tokens (from the API's usage
+metadata); the dashboard shows totals and tokens per incident. Cost appears only when
+`LLM_PRICE_INPUT_PER_MTOK` and `LLM_PRICE_OUTPUT_PER_MTOK` are set: there is no built-in
+price list.
+
 ## Run it
 
 ```bash
 cp .env.example .env      # optional: add GEMINI_API_KEY for online mode
 make setup data train     # venv, LogHub download, CRISP-DM training in MLflow
 make test                 # unit + API tests (no LLM needed)
+make full-scale           # full LogHub HDFS_v1 experiment (count models + DeepLog-style LSTM)
+make judge                # LLM-as-judge of the diagnoses (GEMINI_API_KEY + JUDGE_MODEL)
+make retrain              # retrain the detector with operator feedback (PROMOTE=1 to deploy)
+make db-upgrade           # apply database migrations (CONSOLE_DB_URL)
 make eval                 # 15 scenarios + batch -> eval/results_<online|offline>.md
 make api                  # API on http://localhost:8000 (OpenAPI page at /docs)
 make console              # console on http://localhost:3000 (in a second terminal)
 make e2e                  # Playwright end-to-end tests
-docker compose up --build # after `make train`: console :3000, API :8000, MLflow :5000
+docker compose up --build # after `make train`: console :3000, API :8000, PostgreSQL, MLflow :5000
 ```
+
+`.env.example` lists the settings, including demo accounts in `AUTH_USERS` for local use
+(change them, and `AUTH_SECRET`, before exposing the console).
+
+### Online demo (Hugging Face Spaces)
+
+`deploy/hf/` builds one container (API + console on port 7860, detector trained during
+the build, offline LLM mode unless a `GEMINI_API_KEY` secret is set, public operator and
+viewer demo accounts, no admin). To publish it, create a Docker Space on your Hugging Face
+account, clone it, then:
+
+```bash
+deploy/hf/prepare_space.sh ../your-space   # copies the repo + the Space Dockerfile and README
+```
+
+and commit and push from that folder.
 
 CI (GitHub Actions) downloads the data, trains the detector, runs the unit and API tests
 and the offline evaluation, lints, type-checks and builds the console, then runs the
@@ -139,16 +227,16 @@ Playwright tests against the real API.
 
 ## Limitations
 
-- Evaluated on a 100k-line LogHub sample; numbers on the full HDFS dataset will differ.
+- The deployed detector and the agent evaluation use the 100k-line LogHub sample; the full
+  dataset is used for the detector comparison above.
 - Online numbers come from one run with `gemini-3.1-flash-lite` (the larger flash models were
   returning 503 "high demand" at the time); LLM outputs vary between runs.
-- Remediation actions are simulated; the console has no authentication (the operator
-  name is typed in, for the audit trail).
+- Remediation actions are simulated. Login throttling is in memory (per API process).
 - The Docker image (CPU-only PyTorch, ~2.8 GB) excludes `.env`, data and models via
   `.dockerignore`; the model and traces are mounted at runtime. The first incident takes
   longer while the embedding model downloads into the `hf-cache` volume.
 
 ## Stack
 Python · LangGraph · Gemini · sentence-transformers · scikit-learn · MLflow · FastAPI ·
-SQLModel · Server-Sent Events · Next.js · React · TypeScript · Tailwind CSS · Recharts ·
+PyTorch · SQLModel · Alembic · PostgreSQL · JWT · Server-Sent Events · Next.js · React · TypeScript · Tailwind CSS · Recharts ·
 Playwright · Docker · GitHub Actions · MCP

@@ -76,7 +76,8 @@ def health() -> dict:
 def login(body: Login, response: Response) -> dict:
     u = auth.authenticate(body.username, body.password)
     response.set_cookie(auth.COOKIE, auth.issue_token(u), max_age=auth.TOKEN_TTL_S, httponly=True,
-                        samesite="lax", secure=os.getenv("COOKIE_SECURE") == "1", path="/")
+                        samesite=os.getenv("COOKIE_SAMESITE", "lax"), secure=os.getenv("COOKIE_SECURE") == "1",
+                        path="/")
     with session() as s:
         service._audit(s, None, f"user:{u.username}", "login")
         s.commit()

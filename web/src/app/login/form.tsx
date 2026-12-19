@@ -58,6 +58,27 @@ export function LoginForm() {
         <Button type="submit" variant="primary" className="w-full" disabled={busy}>
           <LogIn className="h-4 w-4" aria-hidden /> Sign in
         </Button>
+        {process.env.NEXT_PUBLIC_DEMO_ACCOUNTS && (
+          <div className="rounded-lg border border-line bg-bg px-3 py-2.5 text-xs text-muted">
+            Public demo, actions are simulated. Accounts:{" "}
+            {process.env.NEXT_PUBLIC_DEMO_ACCOUNTS.split(",").map((pair) => {
+              const [u, pw] = pair.split(":");
+              return (
+                <button
+                  key={u}
+                  type="button"
+                  onClick={() => {
+                    setUsername(u);
+                    setPassword(pw);
+                  }}
+                  className="mr-2 font-mono text-fg underline decoration-dotted underline-offset-2"
+                >
+                  {u} / {pw}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <p className="text-[11px] leading-relaxed text-muted">
           Roles: <b>viewer</b> reads, <b>operator</b> approves actions and drives the replay, <b>admin</b> also manages users.
         </p>
