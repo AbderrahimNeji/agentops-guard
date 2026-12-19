@@ -10,5 +10,6 @@ git archive HEAD | tar -x -C "$dest"
 cp deploy/hf/Dockerfile "$dest/Dockerfile"
 cp deploy/hf/README.md "$dest/README.md"
 cp deploy/hf/Dockerfile.dockerignore "$dest/.dockerignore"
-rm -rf "$dest/docs/screenshots"   # Spaces reject binary files pushed without Git LFS
+# Spaces reject binary files pushed without Git LFS; the demo does not need these
+rm -rf "$dest/docs" "$dest/web/src/app/favicon.ico"
 echo "Space folder ready: $dest"
