@@ -30,7 +30,7 @@ export function ApprovalsView() {
       ) : (
         <div className="space-y-3">
           {items.map((a) => (
-            <Card key={a.id} className="fade-in p-5">
+            <Card key={a.id} className="p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">

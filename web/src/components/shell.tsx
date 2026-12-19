@@ -119,7 +119,7 @@ function TopBar() {
         <label className="sr-only" htmlFor="speed">Replay speed</label>
         <select
           id="speed"
-          value={speed}
+          value={replay?.running ? replay.speed : speed}
           onChange={(e) => setSpeed(Number(e.target.value))}
           disabled={replay?.running}
           className="h-9 rounded-lg border border-line bg-panel-2 px-2 text-sm"

@@ -26,7 +26,12 @@ export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) 
   if (!inc) return <Skeleton className="h-96" />;
 
   const unusual = inc.unusual_events ?? [];
-  const highlight = (l: string) => unusual.some((u) => u && l.includes(u.split(" ").slice(0, 2).join(" ")));
+  // A line matches an unusual event when it contains every word of the event's template.
+  const highlight = (l: string) =>
+    unusual.some((u) => {
+      const words = u.split(/\s+/).filter((w) => w.length > 2);
+      return words.length > 0 && words.every((w) => l.includes(w));
+    });
 
   return (
     <>

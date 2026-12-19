@@ -52,7 +52,7 @@ export function DashboardView() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_420px]">
         <Card>
           <CardHeader title="Windows analysed per minute" subtitle="Last 30 minutes · stacked: normal vs anomalous blocks" />
-          <div className="h-72 p-4">
+          <div className="h-[440px] p-4">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={series} margin={{ top: 4, right: 8, bottom: 0, left: -18 }}>
                 <CartesianGrid vertical={false} stroke="#27272a" />
@@ -62,8 +62,8 @@ export function DashboardView() {
                   contentStyle={{ background: "#18181b", border: "1px solid #3f3f46", borderRadius: 8, fontSize: 12 }}
                   labelStyle={{ color: "#ededed" }} itemStyle={{ color: "#ededed" }} />
                 <Legend wrapperStyle={{ fontSize: 12, color: "#9c9c9c" }} iconType="square" />
-                <Bar dataKey="normal" name="Normal blocks" stackId="a" fill="var(--series-1)" stroke="var(--panel)" strokeWidth={2} />
-                <Bar dataKey="anomalies" name="Anomalous blocks" stackId="a" fill="var(--series-2)" stroke="var(--panel)" strokeWidth={2} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="normal" name="Normal blocks" stackId="a" fill="#338ced" stroke="#111113" strokeWidth={2} isAnimationActive={false} />
+                <Bar dataKey="anomalies" name="Anomalous blocks" stackId="a" fill="#e76624" stroke="#111113" strokeWidth={2} radius={[4, 4, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

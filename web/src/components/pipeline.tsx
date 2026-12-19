@@ -100,7 +100,7 @@ export function Pipeline({ run }: { run?: PipelineRun }) {
               {st && <span className="text-[11px] tabular-nums text-muted">{fmtMs(st.ms)}</span>}
             </div>
             {st ? (
-              <div className="fade-in"><Summary stage={s} data={st.data} /></div>
+              <Summary stage={s} data={st.data} />
             ) : (
               <div className="text-xs text-zinc-600">
                 {skipped ? "Skipped: no anomaly" : active ? (
