@@ -1,0 +1,11 @@
+# Never bake secrets or local state into the image
+.env
+.venv/
+.git/
+.pytest_cache/
+**/__pycache__/
+mlruns/
+mlflow.db
+data/
+traces/
+models/

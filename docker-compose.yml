@@ -2,14 +2,20 @@ services:
   api:
     build: .
     ports: ["8000:8000"]
-    env_file: .env
+    env_file:
+      - path: .env          # optional: GEMINI_API_KEY for online mode
+        required: false
     volumes:
-      - ./models:/app/models
-      - ./traces:/app/traces
+      - ./models:/app/models      # created by `make train`
+      - ./traces:/app/traces      # JSONL audit trace
+      - hf-cache:/root/.cache/huggingface
   mlflow:
     image: ghcr.io/mlflow/mlflow:latest
     command: mlflow ui --host 0.0.0.0 --backend-store-uri sqlite:////work/mlflow.db --default-artifact-root /work/mlruns
     working_dir: /work
     ports: ["5000:5000"]
     volumes:
-      - ./:/work
+      - ./:/work:ro
+
+volumes:
+  hf-cache:

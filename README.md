@@ -94,7 +94,7 @@ make setup data train     # venv, LogHub download, CRISP-DM training in MLflow
 make test                 # unit tests (no model, LLM or data needed)
 make eval                 # 15 scenarios + batch -> eval/results_<online|offline>.md
 make api                  # POST /incident on http://localhost:8000
-docker compose up         # API + MLflow UI on :5000
+docker compose up --build # after `make train`: API on :8000 + MLflow UI on :5000
 ```
 
 ## Limitations
@@ -103,6 +103,9 @@ docker compose up         # API + MLflow UI on :5000
 - Online numbers come from one run with `gemini-3.1-flash-lite` (the larger flash models were
   returning 503 "high demand" at the time); LLM outputs vary between runs.
 - Remediation actions are simulated.
+- The Docker image (CPU-only PyTorch, ~2.8 GB) excludes `.env`, data and models via
+  `.dockerignore`; the model and traces are mounted at runtime. The first incident takes
+  longer while the embedding model downloads into the `hf-cache` volume.
 
 ## Stack
 Python · LangGraph · Gemini · sentence-transformers · scikit-learn · MLflow · FastAPI · Docker · MCP
