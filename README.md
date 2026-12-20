@@ -45,7 +45,7 @@ All numbers are measured by the evaluation scripts in this repository (details b
 | Unknown failures: right cause named by Gemini (LLM judge) | **34/35** |
 | Detector F1 on the full dataset (575,061 blocks) | **0.999** (RandomForest), 0.851 (DeepLog-style LSTM) |
 | Scenario suite, both LLM modes (nominal + degraded) | **15/15**, 0 crashes |
-| Tests | 48 pytest (unit + API), 7 Playwright end-to-end, run in CI |
+| Tests | 57 pytest (unit + API), 7 Playwright end-to-end, run in CI |
 
 ## Contents
 
@@ -170,6 +170,14 @@ flowchart LR
 - **The guard is plain Python, not an LLM**: it cannot be talked out of its rules.
 - **Safe degradation**: if the LLM times out or returns invalid output, the incident is
   marked *degraded* and nothing runs automatically.
+- **A time budget per agent**: each LLM call has a 30 s timeout and 2 retries, and each agent
+  node also runs under a wall-clock budget (`agents/budget.py`; defaults: detector 30 s,
+  diagnostic and action 120 s, supervisor 10 s; override with `AGENT_BUDGET_<NODE>`, 0 turns
+  it off). An agent that hangs anywhere, not only in the LLM call (model loading, retrieval),
+  no longer stalls the graph: the incident goes on with a safe fallback, is marked degraded,
+  and every action waits for a human. A detector timeout counts as an anomaly so a human sees
+  the block. Python cannot kill a thread, so the hung call keeps running in the background and
+  its late result is discarded. Covered by `tests/test_budget.py`.
 - **Actions are simulated**: the project is about supervision, not about touching a cluster.
 - **Two LLM modes**: *online* with `GEMINI_API_KEY` (Gemini writes the diagnosis and the
   action JSON), *offline* without a key (deterministic fallback from the retrieved runbook).

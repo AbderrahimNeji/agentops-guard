@@ -2,6 +2,9 @@ r"""LangGraph wiring:
 
     detector --(anomaly?)--> diagnostic --> action --> supervisor --> END
          \--(normal)--------------------------------------------> END
+
+Every node runs under a wall-clock budget (agents/budget.py): a node that hangs makes the
+incident degraded and sends it to a human instead of stalling the graph.
 """
 from langgraph.graph import StateGraph, END
 
@@ -10,6 +13,7 @@ from agentops_guard.agents.detector_agent import detector_node
 from agentops_guard.agents.diagnostic_agent import diagnostic_node
 from agentops_guard.agents.action_agent import action_node
 from agentops_guard.agents.supervisor import supervisor_node
+from agentops_guard.agents.budget import with_budget
 
 
 def route_after_detector(state: IncidentState) -> str:
@@ -18,10 +22,10 @@ def route_after_detector(state: IncidentState) -> str:
 
 def build_graph():
     g = StateGraph(IncidentState)
-    g.add_node("detector", detector_node)
-    g.add_node("diagnostic", diagnostic_node)
-    g.add_node("action", action_node)
-    g.add_node("supervisor", supervisor_node)
+    g.add_node("detector", with_budget("detector", detector_node))
+    g.add_node("diagnostic", with_budget("diagnostic", diagnostic_node))
+    g.add_node("action", with_budget("action", action_node))
+    g.add_node("supervisor", with_budget("supervisor", supervisor_node))
     g.set_entry_point("detector")
     g.add_conditional_edges("detector", route_after_detector, {"diagnostic": "diagnostic", END: END})
     g.add_edge("diagnostic", "action")
