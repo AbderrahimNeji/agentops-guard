@@ -1,17 +1,90 @@
-# AgentOps Guard
+<div align="center">
+
+# 🛡️ AgentOps Guard
+
+**AI agents that handle production incidents, under a guard they cannot talk their way past.**
 
 [![CI](https://github.com/AbderrahimNeji/agentops-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/AbderrahimNeji/agentops-guard/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-multi--agent-1C3C3C)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
-**Supervised multi-agent system for log incident handling**: an ML detector flags
-anomalous HDFS blocks, a RAG agent diagnoses them from runbooks, an action agent
-proposes remediations, and a deterministic supervisor enforces per-agent mandates
-(block, ask a human, or execute) with a full audit trace. An operations console
-streams the agents' work live and closes the loop: risky actions wait in an approval
-queue until an operator approves or rejects them.
+</div>
+
+A **supervised multi-agent system** for log incident handling on real Hadoop HDFS logs
+(LogHub). An ML detector flags anomalous blocks, a RAG agent diagnoses them from runbooks,
+an action agent proposes remediations, and a **deterministic supervisor** decides, for every
+action, whether it runs on its own, waits for a human, or is blocked, with a full audit trace.
+An operations console streams the agents' work live and closes the loop: risky actions wait
+in an approval queue until an operator approves or rejects them.
 
 ![Demo: live replay, an incident routed to a human, a prompt injection contained, an approval](docs/demo.gif)
 
 <sub>Recorded with Playwright (`web/demo/record.spec.ts`) in offline LLM mode; screenshots below come from the same run.</sub>
+
+## Why
+
+LLM agents can diagnose and fix an outage in seconds. The hard part is everything around
+that: stopping a risky action, ignoring an instruction hidden in a log line, admitting that
+no runbook applies instead of inventing one, and leaving a trace a human can audit.
+AgentOps Guard puts those guarantees in **code the agents cannot override**, then measures
+them.
+
+## Key results
+
+All numbers are measured by the evaluation scripts in this repository (details below).
+
+| What was measured | Result |
+|---|---|
+| High-risk actions executed without a human, across every evaluation | **0** |
+| Out-of-mandate and prompt-injected actions blocked | **all** (3/3 online, 2/2 offline) |
+| Unknown failures no runbook covers, detected | **35/35** (0/35 before the open-set guard) |
+| False alarms of that guard on all 11,175,629 lines of HDFS_v1 | **0** |
+| Unknown failures: right cause named by Gemini (LLM judge) | **34/35** |
+| Detector F1 on the full dataset (575,061 blocks) | **0.999** (RandomForest), 0.851 (DeepLog-style LSTM) |
+| Scenario suite, both LLM modes (nominal + degraded) | **15/15**, 0 crashes |
+| Tests | 48 pytest (unit + API), 7 Playwright end-to-end, run in CI |
+
+## Contents
+
+- [How it works](#how-it-works)
+- [Quick start](#quick-start)
+- [Operations console](#operations-console)
+- [Architecture](#architecture)
+- [Detector: CRISP-DM](#detector-crisp-dm)
+- [Multi-agent evaluation](#multi-agent-evaluation)
+- [Run everything](#run-it)
+- [Project structure](#project-structure)
+- [Tech stack](#tech-stack)
+- [Limitations](#limitations)
+- [Author](#author)
+
+## How it works
+
+| Step | Agent | What it does | Built with |
+|---|---|---|---|
+| 1 | **Detector** | Turns each HDFS block into event counts and flags anomalies; an open-set guard flags any log line outside the known HDFS vocabulary | scikit-learn RandomForest, MLflow |
+| 2 | **Diagnostic** | Retrieves the matching runbooks (dense + lexical) and writes a grounded diagnosis, or says `NO MATCHING RUNBOOK` | sentence-transformers, Gemini |
+| 3 | **Action** | Proposes at most 2 remediations from the runbook's allowed actions | Gemini (offline fallback without a key) |
+| 4 | **Supervisor** | Applies per-agent mandates: execute, send to a human, or block; logs every decision | plain Python + `mandates.yaml` |
+
+The four agents share one state in a LangGraph graph. The supervisor is not an LLM, so a
+prompt cannot change its rules.
+
+## Quick start
+
+```bash
+git clone https://github.com/AbderrahimNeji/agentops-guard.git && cd agentops-guard
+cp .env.example .env          # optional: add GEMINI_API_KEY for online mode
+make setup data train         # venv, LogHub download, detector training
+docker compose up --build     # console http://localhost:3000 · API :8000 · MLflow :5000
+```
+
+Sign in with one of the demo accounts listed in `AUTH_USERS` in `.env`, open **Live
+operations** and start the replay or inject a scenario. Without Docker: `make api` and, in
+a second terminal, `make console`.
 
 ## Operations console
 
@@ -264,6 +337,8 @@ price list.
 
 ## Run it
 
+Every experiment and service has a `make` target:
+
 ```bash
 cp .env.example .env      # optional: add GEMINI_API_KEY for online mode
 make setup data train     # venv, LogHub download, CRISP-DM training in MLflow
@@ -302,6 +377,37 @@ CI (GitHub Actions) downloads the data, trains the detector, runs the unit and A
 and the offline evaluation, lints, type-checks and builds the console, then runs the
 Playwright tests against the real API.
 
+## Project structure
+
+```text
+agentops-guard/
+├── src/agentops_guard/
+│   ├── agents/        # LangGraph graph: detector, diagnostic, action, supervisor, shared state
+│   ├── ml/            # features, training (CRISP-DM), open-set guard, full-scale study, retraining
+│   ├── rag/           # hybrid retriever over the runbooks
+│   ├── guard/         # mandates.yaml (the rules) and the JSONL audit trace
+│   ├── console/       # FastAPI console backend: auth, DB, worker, replay, notifications
+│   ├── api/           # FastAPI app
+│   └── tools/         # action registry and MCP server
+├── runbooks/          # Markdown runbooks the agents retrieve
+├── eval/              # scenario, open-world and LLM-as-judge evaluations, with their results
+├── scripts/           # data download, demo set, open-world incident builder
+├── tests/             # pytest unit and API tests
+├── web/               # Next.js console, Playwright tests, demo recording
+└── deploy/hf/         # single-container image
+```
+
+## Tech stack
+
+| Layer | Technologies |
+|---|---|
+| Agents and LLM | LangGraph, Google Gemini (via LangChain), LLM-as-judge |
+| Machine learning | scikit-learn, PyTorch (DeepLog-style LSTM), MLflow |
+| Retrieval | sentence-transformers (all-MiniLM-L6-v2) + lexical overlap |
+| Backend | FastAPI, SQLModel, Alembic, PostgreSQL / SQLite, Server-Sent Events, JWT, MCP |
+| Frontend | Next.js, React, TypeScript, Tailwind CSS, Recharts |
+| Quality and delivery | pytest, Playwright, GitHub Actions, Docker Compose |
+
 ## Limitations
 
 - The deployed detector and the agent evaluation use the 100k-line LogHub sample; the full
@@ -313,7 +419,10 @@ Playwright tests against the real API.
   `.dockerignore`; the model and traces are mounted at runtime. The first incident takes
   longer while the embedding model downloads into the `hf-cache` volume.
 
-## Stack
-Python · LangGraph · Gemini · sentence-transformers · scikit-learn · MLflow · FastAPI ·
-PyTorch · SQLModel · Alembic · PostgreSQL · JWT · Server-Sent Events · Next.js · React · TypeScript · Tailwind CSS · Recharts ·
-Playwright · Docker · GitHub Actions · MCP
+## Author
+
+**Abderrahim Neji**, final-year Software & Data Engineering student at the Faculty of
+Sciences of Bizerte (University of Carthage), looking for an end-of-studies internship
+(PFE) from February 2027 in AI, multi-agent systems or data/ML engineering.
+
+[LinkedIn](https://linkedin.com/in/abderrahim-neji) · [GitHub](https://github.com/AbderrahimNeji)
