@@ -1,4 +1,5 @@
-from typing import TypedDict, Literal
+import operator
+from typing import Annotated, Literal, TypedDict
 
 
 class ProposedAction(TypedDict):
@@ -11,6 +12,16 @@ class SupervisorDecision(TypedDict):
     action: str
     verdict: Literal["executed", "needs_approval", "blocked"]
     reason: str
+
+
+class ApprovalOutcome(TypedDict):
+    action_id: int | None      # console record the operator decided on
+    action: str
+    approved: bool
+    operator: str
+    comment: str
+    result: str | None
+    error: str | None          # approved, but the action failed
 
 
 class IncidentState(TypedDict, total=False):
@@ -35,4 +46,6 @@ class IncidentState(TypedDict, total=False):
     # Supervisor
     decisions: list[SupervisorDecision]
     executed: list[str]
+    # Human approval (one task per action, hence the reducer)
+    approvals: Annotated[list[ApprovalOutcome], operator.add]
     errors: list[str]

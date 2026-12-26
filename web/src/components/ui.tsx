@@ -88,6 +88,7 @@ const ACTION: Record<ActionStatus, [Tone, React.ElementType, string]> = {
   pending: ["warning", Clock, "Needs approval"],
   rejected: ["neutral", XCircle, "Rejected"],
   blocked: ["critical", Ban, "Blocked"],
+  failed: ["critical", XCircle, "Approved, then failed"],
 };
 
 export function ActionStatusBadge({ status }: { status: ActionStatus }) {

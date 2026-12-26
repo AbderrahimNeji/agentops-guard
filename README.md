@@ -45,7 +45,7 @@ All numbers are measured by the evaluation scripts in this repository (details b
 | Unknown failures: right cause named by Gemini (LLM judge) | **34/35** |
 | Detector F1 on the full dataset (575,061 blocks) | **0.999** (RandomForest), 0.851 (DeepLog-style LSTM) |
 | Scenario suite, both LLM modes (nominal + degraded) | **15/15**, 0 crashes |
-| Tests | 57 pytest (unit + API), 7 Playwright end-to-end, run in CI |
+| Tests | 73 pytest (unit + API), 7 Playwright end-to-end, run in CI |
 
 ## Contents
 
@@ -72,6 +72,13 @@ All numbers are measured by the evaluation scripts in this repository (details b
 
 The four agents share one state in a LangGraph graph. The supervisor is not an LLM, so a
 prompt cannot change its rules.
+
+**Human approval pauses the graph.** In the console, each action that needs a human gets its
+own LangGraph `interrupt()`, saved by a durable checkpointer (SQLite, or PostgreSQL in
+`docker compose`). Approving or rejecting resumes only that action, in any order, even after an
+API restart. An approved action runs at most once: if it fails or the API dies midway, it is
+reported as failed and never retried on its own. The `/incident` endpoint, the MCP server and the
+evaluation run without a checkpointer: they stop after the supervisor and report `needs_approval`.
 
 ## Quick start
 

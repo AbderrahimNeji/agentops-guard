@@ -1,6 +1,6 @@
 """Runs incidents through the agent graph, records every step, and closes the
-human-in-the-loop: actions the supervisor marked `needs_approval` wait in a queue
-until an operator approves (then they run) or rejects them."""
+human-in-the-loop: for each action the supervisor marked `needs_approval` the graph pauses
+on an interrupt, and the operator's decision resumes it (the action runs only if approved)."""
 import os
 import queue
 import statistics
@@ -10,7 +10,7 @@ import uuid
 
 from agentops_guard.console import notify
 from agentops_guard.console.bus import bus
-from agentops_guard.console.db import ActionRecord, AuditEvent, Incident, select, session
+from agentops_guard.console.db import ActionRecord, AuditEvent, Incident, database_url, select, session
 from agentops_guard.tools.registry import ACTIONS
 
 STATUS_OF_VERDICT = {"executed": "executed", "needs_approval": "pending", "blocked": "blocked"}
@@ -50,7 +50,6 @@ def create_incident(log_lines: list[str], source: str = "api", ground_truth: int
 
 def process_incident(incident_id: str, graph=None) -> dict:
     """Run the LangGraph pipeline node by node, persisting and streaming each step."""
-    from agentops_guard.agents.graph import build_graph
     from agentops_guard.agents.llm import llm_mode, start_usage
 
     with session() as s:
@@ -63,11 +62,16 @@ def process_incident(incident_id: str, graph=None) -> dict:
     from agentops_guard.console.feedback import suppressed_actions
     state = {"incident_id": incident_id, "log_lines": inc.log_lines, "mode": inc.mode,
              "degraded": False, "errors": [], "suppressed_actions": suppressed_actions()}
+    graph = graph or _graph()
+    interrupts: dict[int, str] = {}  # index of the action -> interrupt it waits on
     steps, t0, last = [], time.perf_counter(), time.perf_counter()
     usage = start_usage()
     try:
-        for chunk in (graph or _graph()).stream(state, stream_mode="updates"):
+        for chunk in graph.stream(state, _thread(incident_id), stream_mode="updates"):
             for node, update in chunk.items():
+                if node == "__interrupt__":
+                    interrupts.update({i.value["index"]: i.id for i in update})
+                    continue
                 now = time.perf_counter()
                 update = update or {}
                 state.update(update)
@@ -86,6 +90,7 @@ def process_incident(incident_id: str, graph=None) -> dict:
             s.add(inc)
             _audit(s, incident_id, "system", "pipeline_failed", error=repr(e))
             s.commit()
+        _forget(graph, incident_id)
         bus.publish("incident.completed", incident=incident_dict(inc, []))
         notify.incident_finished(incident_dict(inc, []))
         return incident_dict(inc, [])
@@ -109,11 +114,12 @@ def process_incident(incident_id: str, graph=None) -> dict:
         actions = []
         results = iter(state.get("executed") or [])
         proposed = state.get("proposed_actions") or []
-        for p, d in zip(proposed, state.get("decisions") or []):
+        for i, (p, d) in enumerate(zip(proposed, state.get("decisions") or [])):
             a = ActionRecord(incident_id=incident_id, name=d["action"], args=p.get("args") or {},
                              justification=p.get("justification", ""),
                              risk=ACTIONS[d["action"]].risk if d["action"] in ACTIONS else "unknown",
-                             verdict=d["verdict"], reason=d["reason"], status=STATUS_OF_VERDICT[d["verdict"]])
+                             verdict=d["verdict"], reason=d["reason"], status=STATUS_OF_VERDICT[d["verdict"]],
+                             interrupt_id=interrupts.get(i))
             if a.status == "executed":
                 a.result, a.decided_by, a.decided_at = next(results, None), "supervisor", time.time()
             s.add(a)
@@ -124,6 +130,8 @@ def process_incident(incident_id: str, graph=None) -> dict:
         s.commit()
         for a in actions:
             s.refresh(a)
+    if not interrupts:
+        _forget(graph, incident_id)
     out = incident_dict(inc, actions)
     bus.publish("incident.completed", incident=out)
     notify.incident_finished(out)
@@ -135,6 +143,8 @@ def _status(inc: Incident, actions: list[ActionRecord]) -> str:
         return "normal"
     if any(a.status == "pending" for a in actions):
         return "awaiting_approval"
+    if any(a.status == "failed" for a in actions):
+        return "failed"             # an approved action did not complete
     if actions and all(a.status in ("blocked", "rejected") for a in actions):
         return "contained"          # nothing was allowed to run: needs a human look
     if inc.runbook_match is False:
@@ -142,15 +152,29 @@ def _status(inc: Incident, actions: list[ActionRecord]) -> str:
     return "resolved"
 
 
-_graph_cache = None
+_graph_cache: tuple | None = None  # (database URL, graph)
+_graph_lock = threading.Lock()
 
 
 def _graph():
     global _graph_cache
-    if _graph_cache is None:
-        from agentops_guard.agents.graph import build_graph
-        _graph_cache = build_graph()
-    return _graph_cache
+    with _graph_lock:  # shared by the worker and the API threads
+        url = database_url()
+        if _graph_cache is None or _graph_cache[0] != url:
+            from agentops_guard.agents.graph import build_graph
+            from agentops_guard.console.checkpoints import make_checkpointer
+            _graph_cache = (url, build_graph(make_checkpointer(url)))
+        return _graph_cache[1]
+
+
+def _thread(incident_id: str) -> dict:
+    return {"configurable": {"thread_id": incident_id}}
+
+
+def _forget(graph, incident_id: str) -> None:
+    """Drop the checkpoints of a finished run; the console tables keep its history."""
+    if checkpointer := getattr(graph, "checkpointer", None):
+        checkpointer.delete_thread(incident_id)
 
 
 # ---------------------------------------------------------------- approvals
@@ -158,7 +182,41 @@ class ApprovalError(ValueError):
     pass
 
 
+# One decision at a time: two concurrent resumes of the same run could overwrite each other,
+# and two operators deciding the same action must not both get through.
+_decision_lock = threading.Lock()
+
+
+def _resume(a: ActionRecord, approve: bool, operator: str, comment: str) -> dict:
+    """Give the operator's answer to the paused graph and return the outcome it recorded."""
+    from langgraph.types import Command
+    graph, config = _graph(), _thread(a.incident_id)
+
+    def recorded(snapshot) -> dict | None:
+        return next((o for o in snapshot.values.get("approvals") or [] if o["action_id"] == a.id), None)
+
+    snapshot = graph.get_state(config)
+    # Already decided in the graph but not saved in the console (crash in between): keep that
+    # outcome instead of running the action again.
+    if outcome := recorded(snapshot):
+        return outcome
+    if a.interrupt_id not in {i.id for i in snapshot.interrupts}:
+        if approve:  # checkpoints lost: fail closed, the operator can still reject
+            raise ApprovalError("the paused run no longer exists, this action can only be rejected")
+        return {"approved": False, "operator": operator, "comment": comment, "result": None, "error": None}
+    answer = {"approved": approve, "operator": operator, "comment": comment, "action_id": a.id,
+              "decision_id": uuid.uuid4().hex}
+    run_config = {"configurable": {**config["configurable"], "decision_id": answer["decision_id"]}}
+    graph.invoke(Command(resume={a.interrupt_id: answer}), run_config)
+    return recorded(graph.get_state(config))
+
+
 def decide_action(action_id: int, approve: bool, operator: str, comment: str = "") -> dict:
+    with _decision_lock:
+        return _decide_action(action_id, approve, operator, comment)
+
+
+def _decide_action(action_id: int, approve: bool, operator: str, comment: str) -> dict:
     operator = (operator or "").strip()
     if not operator:
         raise ApprovalError("operator name is required")
@@ -169,12 +227,16 @@ def decide_action(action_id: int, approve: bool, operator: str, comment: str = "
         if a.status != "pending":
             # Blocked actions are never overridable from the console: the mandate is final.
             raise ApprovalError(f"action is '{a.status}', only pending actions can be decided")
-        a.decided_by, a.decided_at, a.comment = operator, time.time(), comment or None
-        if approve:
-            a.status = "approved"
+        failed = False
+        if a.interrupt_id:
+            outcome = _resume(a, approve, operator, comment)
+            approve, operator, comment = outcome["approved"], outcome["operator"], outcome["comment"]
+            failed = bool(outcome["error"])
+            a.result = f"FAILED: {outcome['error']}" if failed else outcome["result"]
+        elif approve:  # queued before interrupts existed, or no checkpointer for this database
             a.result = ACTIONS[a.name].run(**a.args)
-        else:
-            a.status = "rejected"
+        a.decided_by, a.decided_at, a.comment = operator, time.time(), comment or None
+        a.status = "failed" if failed else "approved" if approve else "rejected"
         s.add(a)
         _audit(s, a.incident_id, f"operator:{operator}", "action_approved" if approve else "action_rejected",
                action=a.name, action_id=a.id, comment=comment, result=a.result)
@@ -184,6 +246,8 @@ def decide_action(action_id: int, approve: bool, operator: str, comment: str = "
         s.add(inc)
         s.commit()
         s.refresh(a)
+    if a.interrupt_id and not any(x.status == "pending" for x in siblings):
+        _forget(_graph(), a.incident_id)
     out = a.model_dump()
     bus.publish("action.decided", action=out, incident_status=inc.status)
     return out

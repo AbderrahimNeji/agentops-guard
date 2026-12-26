@@ -56,11 +56,13 @@ class ActionRecord(SQLModel, table=True):
     risk: str = "unknown"
     verdict: str                            # supervisor: executed | needs_approval | blocked
     reason: str = ""
-    status: str = Field(index=True)         # executed | pending | approved | rejected | blocked
+    status: str = Field(index=True)         # executed | pending | approved | rejected | blocked | failed
     result: str | None = None
     decided_by: str | None = None
     decided_at: float | None = None
     comment: str | None = None
+    # LangGraph interrupt this action waits on (None: decided without resuming a graph)
+    interrupt_id: str | None = None
 
 
 class AuditEvent(SQLModel, table=True):
