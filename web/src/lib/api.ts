@@ -1,7 +1,7 @@
 export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export type Verdict = "executed" | "needs_approval" | "blocked";
-export type ActionStatus = "executed" | "pending" | "approved" | "rejected" | "blocked";
+export type ActionStatus = "executed" | "pending" | "approved" | "rejected" | "blocked" | "failed";
 export type IncidentStatus =
   | "queued" | "running" | "normal" | "resolved" | "awaiting_approval" | "contained" | "escalated" | "failed";
 

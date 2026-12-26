@@ -11,4 +11,5 @@ models/*.joblib
 traces/*.jsonl
 mlflow.db
 console.db
+console.checkpoints.db*
 web/demo/*.mp4

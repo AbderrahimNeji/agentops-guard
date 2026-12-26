@@ -120,7 +120,7 @@ export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) 
                         {a.comment ? <> · “{a.comment}”</> : null}
                       </div>
                     )}
-                    {a.result && <div className="font-mono text-emerald-400 sm:col-span-2">{a.result}</div>}
+                    {a.result && <div className={`font-mono sm:col-span-2 ${a.status === "failed" ? "text-red-400" : "text-emerald-400"}`}>{a.result}</div>}
                   </div>
                   {a.status === "pending" && <DecisionForm actionId={a.id} onDone={load} compact />}
                 </li>
