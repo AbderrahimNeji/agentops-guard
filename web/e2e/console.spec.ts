@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 
 // Offline LLM mode is deterministic: the action agent applies the retrieved runbook.
@@ -116,4 +117,49 @@ test("an unknown failure is not dropped: no runbook claimed, a ticket opened, th
   await page.goto(href!);
   await expect(page.getByText(/Name node is in safe mode/).first()).toBeVisible();
   await expect(page.getByText("None matches")).toBeVisible();
+});
+
+// Puts the newest waiting action in a state that takes a crash or an hour to reach.
+function ageAction(set: string) {
+  const code = `import sqlite3; c = sqlite3.connect("${process.env.E2E_DB ?? "/tmp/agentops-e2e.db"}", timeout=10)
+c.execute("UPDATE actionrecord SET ${set} WHERE id = (SELECT max(id) FROM actionrecord WHERE status = 'pending')"); c.commit()`;
+  execFileSync(process.env.PYTHON ?? "../.venv/bin/python", ["-c", code]);
+}
+
+test("an expired request cannot be approved: the incident is re-evaluated first", async ({ page }) => {
+  await signIn(page, "e2e-operator");
+  await inject(page, "Replication / deletion storm");
+  const pipeline = page.getByRole("list", { name: "Agent pipeline" });
+  await expect(pipeline.getByText("needs approval")).toBeVisible();
+  ageAction("expires_at = 1");
+
+  await page.goto("/approvals");
+  await expect(page.getByText("Nothing waiting for a human")).toBeVisible();
+  await page.goto("/incidents");
+  await page.getByRole("tab", { name: "Expired" }).click();
+  const href = await page.locator("tbody a").first().getAttribute("href");
+  await page.goto(href!);
+  await expect(page.getByRole("button", { name: "Approve & run" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Re-evaluate" }).click();
+
+  await expect(page).not.toHaveURL(new RegExp(`${href}$`));
+  await page.goto(page.url());
+  await expect(page.getByText(/Re-evaluation of incident/)).toBeVisible();
+  // the ticket opened the first time is not opened again without a human
+  await expect(page.getByText("already ran, or may have, before this re-evaluation")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve & run" })).toHaveCount(2);
+});
+
+test("an unknown outcome is shown as unknown and can be checked on the target", async ({ page }) => {
+  await signIn(page, "e2e-operator");
+  await inject(page, "Replication / deletion storm");
+  await expect(page.getByRole("list", { name: "Agent pipeline" }).getByText("needs approval")).toBeVisible();
+  ageAction(`status = 'unknown', decided_by = 'e2e-operator', decided_at = strftime('%s', 'now')`);
+
+  await page.goto("/incidents");
+  const href = await page.locator("tbody a").first().getAttribute("href");
+  await page.goto(href!);
+  await expect(page.getByText("Approved, outcome unknown")).toBeVisible();
+  await page.getByRole("button", { name: "Check the target" }).click();
+  await expect(page.getByText(/Still unknown/)).toBeVisible();
 });

@@ -75,6 +75,8 @@ const INCIDENT: Record<IncidentStatus, [Tone, React.ElementType, string]> = {
   contained: ["critical", ShieldAlert, "Contained"],
   escalated: ["warning", Siren, "Escalated: unknown incident"],
   failed: ["critical", XCircle, "Failed"],
+  needs_check: ["warning", AlertTriangle, "Outcome unknown"],
+  expired: ["neutral", Clock, "Approval expired"],
 };
 
 export function IncidentStatusBadge({ status }: { status: IncidentStatus }) {
@@ -88,6 +90,10 @@ const ACTION: Record<ActionStatus, [Tone, React.ElementType, string]> = {
   pending: ["warning", Clock, "Needs approval"],
   rejected: ["neutral", XCircle, "Rejected"],
   blocked: ["critical", Ban, "Blocked"],
+  running: ["info", Loader2, "Running"],
+  failed: ["critical", XCircle, "Approved, not done"],
+  unknown: ["warning", AlertTriangle, "Approved, outcome unknown"],
+  expired: ["neutral", Clock, "Expired"],
 };
 
 export function ActionStatusBadge({ status }: { status: ActionStatus }) {

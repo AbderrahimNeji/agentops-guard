@@ -9,6 +9,8 @@ data/full/
 !data/**/.gitkeep
 models/*.joblib
 traces/*.jsonl
+traces/cluster.sim.db
 mlflow.db
 console.db
+console.checkpoints.db*
 web/demo/*.mp4

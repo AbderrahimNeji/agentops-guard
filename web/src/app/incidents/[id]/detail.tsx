@@ -2,11 +2,12 @@
 
 import clsx from "clsx";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useState } from "react";
-import { ArrowLeft, BookOpen, FileClock, ListChecks, Terminal, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowLeft, BookOpen, FileClock, ListChecks, RefreshCw, SearchCheck, Terminal, ThumbsDown, ThumbsUp } from "lucide-react";
 import { DecisionForm } from "@/components/decision-form";
 import {
-  ActionStatusBadge, Badge, Card, CardHeader, IncidentStatusBadge, Kpi, RiskBadge, Skeleton,
+  ActionStatusBadge, Badge, Button, Card, CardHeader, IncidentStatusBadge, Kpi, RiskBadge, Skeleton,
   actionLabel, fmtDateTime, fmtMs, fmtTime, runbookLabel,
 } from "@/components/ui";
 import { api, type Incident } from "@/lib/api";
@@ -49,6 +50,8 @@ export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) 
           {inc.llm_calls > 0 && ` · ${inc.llm_calls} calls, ${inc.tokens_in + inc.tokens_out} tokens`}</span>
         <LabelControl inc={inc} onDone={load} />
       </div>
+
+      <Reevaluation inc={inc} />
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Detector verdict" value={inc.is_anomaly == null ? "–" : inc.is_anomaly ? "Anomaly" : "Normal"}
@@ -120,9 +123,10 @@ export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) 
                         {a.comment ? <> · “{a.comment}”</> : null}
                       </div>
                     )}
-                    {a.result && <div className="font-mono text-emerald-400 sm:col-span-2">{a.result}</div>}
+                    {a.result && <div className={`font-mono sm:col-span-2 ${a.status === "failed" ? "text-red-400" : a.status === "unknown" ? "text-amber-300" : "text-emerald-400"}`}>{a.result}</div>}
                   </div>
                   {a.status === "pending" && <DecisionForm actionId={a.id} onDone={load} compact />}
+                  {a.status === "unknown" && <CheckTarget actionId={a.id} onDone={load} />}
                 </li>
               ))}
             </ul>
@@ -160,6 +164,77 @@ export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) 
         </Card>
       </div>
     </>
+  );
+}
+
+/** An approval that waited too long is never executed: the incident is analysed again first. */
+function Reevaluation({ inc }: { inc: Incident }) {
+  const { can } = useAuth();
+  const router = useRouter();
+  const [logs, setLogs] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const statuses = (inc.actions ?? []).map((a) => a.status);
+  const due = statuses.includes("expired") && !statuses.some((s) => s === "pending" || s === "running");
+  const link = (id: string) => <Link href={`/incidents/${id}`} className="font-mono text-info hover:underline">{id}</Link>;
+
+  async function run() {
+    setBusy(true);
+    setError(null);
+    try {
+      const lines = logs.split("\n").filter((l) => l.trim());
+      const next = await api.reevaluate(inc.id, lines.length ? lines : undefined);
+      router.push(`/incidents/${next.id}`);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  if (inc.reevaluated_as) return <p className="mb-5 text-sm text-muted">Expired, then re-evaluated as incident {link(inc.reevaluated_as)}.</p>;
+  if (inc.reevaluation_of && !due) return <p className="mb-5 text-sm text-muted">Re-evaluation of incident {link(inc.reevaluation_of)}, whose approval expired.</p>;
+  if (!due) return null;
+  return (
+    <Card className="mb-5 space-y-3 p-5">
+      <div className="text-sm">Nobody decided in time, and the situation may have changed. Re-evaluate the incident before acting.</div>
+      {can("operator") && (
+        <>
+          <textarea aria-label="Current log lines" value={logs} onChange={(e) => setLogs(e.target.value)} rows={3}
+            placeholder="Paste the current log lines. Left empty, the original lines are analysed again."
+            className="w-full rounded-lg border border-line bg-bg px-3 py-2 font-mono text-xs placeholder:text-zinc-600 focus:border-zinc-500 focus:outline-none" />
+          <div className="flex items-center gap-3">
+            <Button disabled={busy} onClick={run}><RefreshCw className="h-4 w-4" aria-hidden /> Re-evaluate</Button>
+            {error && <span className="text-xs text-red-400" role="alert">{error}</span>}
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
+
+function CheckTarget({ actionId, onDone }: { actionId: number; onDone: () => void }) {
+  const { can } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  if (!can("operator")) return null;
+  async function check() {
+    setBusy(true);
+    setNote(null);
+    try {
+      const a = await api.check(actionId);
+      if (a.status === "unknown") setNote("Still unknown: the target cannot confirm it yet.");
+      onDone();
+    } catch (e) {
+      setNote((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="flex items-center gap-3">
+      <Button disabled={busy} onClick={check}><SearchCheck className="h-4 w-4" aria-hidden /> Check the target</Button>
+      <span className="text-xs text-muted" role="status">{note ?? "Read-only: nothing is run again."}</span>
+    </div>
   );
 }
 

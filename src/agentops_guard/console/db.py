@@ -15,7 +15,7 @@ class Incident(SQLModel, table=True):
     created_at: float = Field(default_factory=time.time, index=True)
     source: str = "api"                     # api | replay | console
     status: str = Field(default="queued", index=True)
-    # queued | running | normal | resolved | awaiting_approval | failed
+    # queued | running | normal | resolved | awaiting_approval | contained | escalated | needs_check | expired | failed
     mode: str | None = None                 # online (Gemini) | offline
     is_anomaly: bool | None = None
     confidence: float | None = None
@@ -44,6 +44,9 @@ class Incident(SQLModel, table=True):
     tokens_out: int = 0
     # Actions the agents did not propose because operators kept rejecting them
     suppressed_actions: list = Field(default_factory=list, sa_column=Column(JSON))
+    # An incident whose approvals expired is analysed again as a new incident
+    reevaluation_of: str | None = None
+    reevaluated_as: str | None = None
 
 
 class ActionRecord(SQLModel, table=True):
@@ -56,11 +59,16 @@ class ActionRecord(SQLModel, table=True):
     risk: str = "unknown"
     verdict: str                            # supervisor: executed | needs_approval | blocked
     reason: str = ""
-    status: str = Field(index=True)         # executed | pending | approved | rejected | blocked
+    status: str = Field(index=True)         # executed | blocked | pending | expired | rejected
+    # Once approved: running, then approved (done) | failed (not done) | unknown
     result: str | None = None
     decided_by: str | None = None
     decided_at: float | None = None
     comment: str | None = None
+    # LangGraph interrupt this action waits on (None: decided without resuming a graph)
+    interrupt_id: str | None = None
+    # After this time a pending request can no longer be approved (None: no limit)
+    expires_at: float | None = None
 
 
 class AuditEvent(SQLModel, table=True):

@@ -21,7 +21,7 @@ export function ApprovalsView() {
     <>
       <PageHeader eyebrow="Operate"
         title="Approval queue"
-        subtitle="Actions the supervisor would not run on its own: high or medium risk, low detector confidence, or an agent failure. Approving runs the action; blocked actions never appear here."
+        subtitle="Actions the supervisor would not run on its own: high or medium risk, low detector confidence, or an agent failure. Approving runs the action; a request that expires must be re-evaluated first. Blocked actions never appear here."
       />
       {items === null ? (
         <div className="space-y-3">{[0, 1].map((i) => <Skeleton key={i} className="h-44" />)}</div>
@@ -40,7 +40,7 @@ export function ApprovalsView() {
                   </div>
                   <div className="text-xs text-muted">
                     Incident <Link href={`/incidents/${a.incident_id}`} className="font-mono text-info hover:underline">{a.incident_id}</Link>
-                    {" "}· raised {fmtTime(a.created_at)} · runbook {runbookLabel(a.incident.sources[0])}
+                    {" "}· raised {fmtTime(a.created_at)}{a.expires_at != null && <>, expires {fmtTime(a.expires_at)}</>} · runbook {runbookLabel(a.incident.sources[0])}
                     {a.incident.confidence != null && <> · detector confidence {a.incident.confidence.toFixed(2)}</>}
                   </div>
                 </div>
