@@ -10,9 +10,11 @@ import { useLiveRefresh } from "@/lib/live";
 const ACTION_ROWS: { key: keyof Metrics["actions"]; label: string; color: string }[] = [
   { key: "executed", label: "Auto-executed", color: "var(--good)" },
   { key: "approved", label: "Approved by a human", color: "var(--good)" },
-  { key: "failed", label: "Approved, then failed", color: "var(--critical)" },
+  { key: "failed", label: "Approved, not done", color: "var(--critical)" },
+  { key: "unknown", label: "Approved, outcome unknown", color: "var(--warning)" },
   { key: "pending", label: "Waiting for a human", color: "var(--warning)" },
   { key: "rejected", label: "Rejected by a human", color: "#71717a" },
+  { key: "expired", label: "Expired without a decision", color: "#71717a" },
   { key: "blocked", label: "Blocked by the guard", color: "var(--critical)" },
 ];
 

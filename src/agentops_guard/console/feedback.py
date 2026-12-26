@@ -20,12 +20,12 @@ def action_stats() -> list[dict]:
     """Human decisions per (runbook, action)."""
     with session() as s:
         rows = s.exec(select(ActionRecord, Incident).join(Incident)
-                      .where(ActionRecord.status.in_(["approved", "failed", "rejected"]))).all()
+                      .where(ActionRecord.status.in_(["approved", "failed", "unknown", "rejected"]))).all()
     stats: dict[tuple[str, str], dict] = {}
     for a, i in rows:
         key = (i.sources[0] if i.sources else "unknown", a.name)
         st = stats.setdefault(key, {"runbook": key[0], "action": key[1], "approved": 0, "rejected": 0})
-        st["rejected" if a.status == "rejected" else "approved"] += 1  # failed: approved, then broke
+        st["rejected" if a.status == "rejected" else "approved"] += 1  # failed or unknown: approved, then broke
     min_n, max_rate = _thresholds()
     out = []
     for st in stats.values():

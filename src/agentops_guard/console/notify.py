@@ -1,7 +1,7 @@
 """Outbound notifications when an incident needs people.
 
 Set NOTIFY_WEBHOOK_URL to post a message when an incident ends in one of
-NOTIFY_EVENTS (default: awaiting_approval, contained, failed).
+NOTIFY_EVENTS (default: awaiting_approval, contained, failed, escalated, needs_check, expired).
 
 - NOTIFY_FORMAT=slack (default): Slack incoming-webhook body (text + blocks),
   also accepted by Mattermost and by Microsoft Teams workflows that read "text".
@@ -27,12 +27,14 @@ TITLES = {
     "awaiting_approval": "Action waiting for an operator",
     "contained": "Incident contained: every proposed action was blocked",
     "failed": "Incident pipeline failed",
+    "needs_check": "Unknown outcome: check the target before doing the action again",
+    "expired": "Approval request expired: re-evaluate the incident",
     "escalated": "Unknown incident: no runbook covers it, a ticket was opened",
 }
 
 
 def _events() -> set[str]:
-    return {e.strip() for e in os.getenv("NOTIFY_EVENTS", "awaiting_approval,contained,failed,escalated").split(",") if e.strip()}
+    return {e.strip() for e in os.getenv("NOTIFY_EVENTS", "awaiting_approval,contained,failed,escalated,needs_check,expired").split(",") if e.strip()}
 
 
 def build_payload(inc: dict, fmt: str) -> dict:

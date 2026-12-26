@@ -1,9 +1,11 @@
 export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export type Verdict = "executed" | "needs_approval" | "blocked";
-export type ActionStatus = "executed" | "pending" | "approved" | "rejected" | "blocked" | "failed";
+export type ActionStatus =
+  | "executed" | "pending" | "running" | "approved" | "rejected" | "blocked" | "failed" | "unknown" | "expired";
 export type IncidentStatus =
-  | "queued" | "running" | "normal" | "resolved" | "awaiting_approval" | "contained" | "escalated" | "failed";
+  | "queued" | "running" | "normal" | "resolved" | "awaiting_approval" | "contained" | "escalated" | "failed"
+  | "needs_check" | "expired";
 
 export interface Action {
   id: number;
@@ -20,6 +22,7 @@ export interface Action {
   decided_by: string | null;
   decided_at: number | null;
   comment: string | null;
+  expires_at: number | null;
 }
 
 export interface AuditEvent {
@@ -59,6 +62,8 @@ export interface Incident {
   tokens_out: number;
   labelled_by: string | null;
   suppressed_actions: string[];
+  reevaluation_of: string | null;
+  reevaluated_as: string | null;
   actions?: Action[];
   audit?: AuditEvent[];
 }
@@ -189,6 +194,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ comment }),
     }),
+  check: (id: number) => req<Action>(`/api/actions/${id}/check`, { method: "POST" }),
+  reevaluate: (id: string, logLines?: string[]) =>
+    req<Incident>(`/api/incidents/${id}/reevaluate`, { method: "POST", body: JSON.stringify({ log_lines: logLines ?? null }) }),
   metrics: () => req<Metrics>("/api/metrics"),
   audit: (q: Record<string, string>) =>
     req<AuditEvent[]>(`/api/audit?${new URLSearchParams({ limit: "500", ...q })}`),

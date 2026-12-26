@@ -17,6 +17,7 @@ const RULES = [
   ["Action unknown or outside the Action agent's mandate", "blocked"],
   ["Logs contain instructions (prompt-injection attempt)", "blocked"],
   ["More actions than allowed for one incident", "blocked"],
+  ["Already ran, or may have, before a re-evaluation", "needs approval"],
   ["An agent failed (degraded mode)", "needs approval"],
   ["Detector confidence below the threshold", "needs approval"],
   ["Action risk requires a human", "needs approval"],

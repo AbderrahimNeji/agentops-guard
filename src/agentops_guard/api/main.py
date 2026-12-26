@@ -4,8 +4,9 @@ import asyncio
 import csv
 import io
 import json
+import logging
 import os
-
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Response
@@ -19,11 +20,25 @@ from agentops_guard.console.bus import bus
 from agentops_guard.console.db import ActionRecord, AuditEvent, Incident, User, select, session
 from agentops_guard.console.replay import replayer
 
+log = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(_app):
     auth.bootstrap_users()  # also runs the database migrations
+    service.recover_interrupted()
+    stop = threading.Event()
+
+    def expire_loop():
+        while not stop.wait(30):
+            try:
+                service.expire_stale()
+            except Exception:  # approvals also check the expiry themselves
+                log.exception("could not expire stale approvals")
+
+    threading.Thread(target=expire_loop, daemon=True, name="approval-expiry").start()
     yield
+    stop.set()
 
 
 app = FastAPI(title="AgentOps Guard", version="1.1.0", lifespan=lifespan,
@@ -39,6 +54,10 @@ class IncidentIn(BaseModel):
 
 class Decision(BaseModel):
     comment: str = Field(default="", max_length=500)
+
+
+class ReevaluateIn(BaseModel):
+    log_lines: list[str] | None = Field(default=None, min_length=1, max_length=5000)
 
 
 class LabelIn(BaseModel):
@@ -175,6 +194,19 @@ def label_incident(incident_id: str, body: LabelIn, u: User = Depends(auth.opera
         raise HTTPException(409, str(e))
 
 
+@app.post("/api/incidents/{incident_id}/reevaluate", status_code=202)
+def reevaluate(incident_id: str, body: ReevaluateIn, u: User = Depends(auth.operator)) -> dict:
+    """Analyse an expired incident again. Send a fresh log window to judge the current state."""
+    try:
+        inc = service.reevaluate(incident_id, u.username, body.log_lines)
+    except LookupError:
+        raise HTTPException(404, "incident not found")
+    except service.ApprovalError as e:
+        raise HTTPException(409, str(e))
+    service.worker.submit(inc.id)
+    return service.incident_dict(inc)
+
+
 @app.get("/api/feedback", dependencies=[Depends(auth.viewer)])
 def feedback() -> dict:
     from agentops_guard.console import feedback as fb
@@ -186,6 +218,7 @@ def feedback() -> dict:
 # ---------------------------------------------------------------- approvals
 @app.get("/api/approvals", dependencies=[Depends(auth.viewer)])
 def approvals() -> list[dict]:
+    service.expire_stale()
     with session() as s:
         rows = s.exec(select(ActionRecord, Incident).join(Incident)
                       .where(ActionRecord.status == "pending").order_by(ActionRecord.created_at)).all()
@@ -206,6 +239,17 @@ def _decide(action_id: int, body: Decision, approve: bool, u: User) -> dict:
 @app.post("/api/actions/{action_id}/approve")
 def approve(action_id: int, body: Decision, u: User = Depends(auth.operator)) -> dict:
     return _decide(action_id, body, True, u)
+
+
+@app.post("/api/actions/{action_id}/check")
+def check(action_id: int, u: User = Depends(auth.operator)) -> dict:
+    """Ask the target whether an action with an unknown outcome took effect. Runs nothing."""
+    try:
+        return service.check_action(action_id, u.username)
+    except LookupError:
+        raise HTTPException(404, "action not found")
+    except service.ApprovalError as e:
+        raise HTTPException(409, str(e))
 
 
 @app.post("/api/actions/{action_id}/reject")
