@@ -21,7 +21,8 @@ class ApprovalOutcome(TypedDict):
     operator: str
     comment: str
     result: str | None
-    error: str | None          # approved, but the action failed
+    error: str | None          # approved, but the run was cut short or raised
+    effect: Literal["done", "not_done", "unknown"] | None  # state of the target (None: rejected)
 
 
 class IncidentState(TypedDict, total=False):
@@ -43,6 +44,7 @@ class IncidentState(TypedDict, total=False):
     proposed_actions: list[ProposedAction]
     suppressed_actions: list[str]   # in: "runbook:action" keys operators keep rejecting
     feedback_suppressed: list[str]  # out: actions dropped for this incident because of that feedback
+    already_applied: list[str]  # in: actions that ran, or may have, before this re-evaluation
     # Supervisor
     decisions: list[SupervisorDecision]
     executed: list[str]

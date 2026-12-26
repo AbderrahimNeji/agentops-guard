@@ -11,6 +11,8 @@ import { useLiveRefresh } from "@/lib/live";
 const FILTERS = [
   { key: "", label: "All incidents" },
   { key: "awaiting_approval", label: "Awaiting approval" },
+  { key: "needs_check", label: "Outcome unknown" },
+  { key: "expired", label: "Expired" },
   { key: "contained", label: "Contained" },
   { key: "escalated", label: "Escalated" },
   { key: "resolved", label: "Resolved" },

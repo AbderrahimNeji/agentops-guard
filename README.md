@@ -45,7 +45,7 @@ All numbers are measured by the evaluation scripts in this repository (details b
 | Unknown failures: right cause named by Gemini (LLM judge) | **34/35** |
 | Detector F1 on the full dataset (575,061 blocks) | **0.999** (RandomForest), 0.851 (DeepLog-style LSTM) |
 | Scenario suite, both LLM modes (nominal + degraded) | **15/15**, 0 crashes |
-| Tests | 73 pytest (unit + API), 7 Playwright end-to-end, run in CI |
+| Tests | 91 pytest (unit + API), 9 Playwright end-to-end, run in CI |
 
 ## Contents
 
@@ -76,9 +76,24 @@ prompt cannot change its rules.
 **Human approval pauses the graph.** In the console, each action that needs a human gets its
 own LangGraph `interrupt()`, saved by a durable checkpointer (SQLite, or PostgreSQL in
 `docker compose`). Approving or rejecting resumes only that action, in any order, even after an
-API restart. An approved action runs at most once: if it fails or the API dies midway, it is
-reported as failed and never retried on its own. The `/incident` endpoint, the MCP server and the
+API restart. The `/incident` endpoint, the MCP server and the
 evaluation run without a checkpointer: they stop after the supervisor and report `needs_approval`.
+
+**After a crash, the target is asked.** An approved action runs at most once, but that alone does
+not say whether it happened: it may have done its work and crashed before recording it. Each
+operation has an id the target remembers, so when a run raises or the API dies midway, the console
+looks for that id and reports one of three outcomes. Nothing is ever run again to find out.
+
+| Outcome | Meaning |
+|---|---|
+| **done** | The target has a trace of the operation |
+| **not done** | The target has no trace of it, and after a crash or a timeout at least 60 s have passed |
+| **unknown** | The target cannot answer, or it is too early to rule out a request still on its way. An operator can check again, read-only |
+
+**Approvals expire.** After `APPROVAL_TTL_MINUTES` (60 by default) a waiting request can no longer
+be approved. The incident is re-evaluated as a new one, with the current log lines if the operator
+pastes them, and its actions need a fresh decision. Actions that already ran, or may have, are
+never repeated automatically.
 
 ## Quick start
 
@@ -100,7 +115,7 @@ A Next.js + TypeScript console on top of the FastAPI service:
 | Screen | What it shows |
 |---|---|
 | **Live operations** | Held-out HDFS logs replayed as a live feed; the four agents light up stage by stage as each incident is processed (Server-Sent Events); one-click scenarios, including a prompt-injection attempt |
-| **Approvals** | Actions the supervisor would not run on its own, with the reason, the diagnosis and the agent's justification; an operator approves (the simulated action runs) or rejects, with a comment. The decision is attributed to the signed-in account. Blocked actions never reach this queue and cannot be overridden |
+| **Approvals** | Actions the supervisor would not run on its own, with the reason, the diagnosis and the agent's justification; an operator approves (the simulated action runs) or rejects, with a comment, before the request expires. The decision is attributed to the signed-in account. Blocked actions never reach this queue and cannot be overridden |
 | **Incidents** | Diagnosis, retrieved runbooks, log lines matching the unusual events, every supervisor decision, LLM calls and tokens, an audit timeline, and "confirm / false alarm" feedback |
 | **Dashboard** | Throughput, supervisor outcomes, latency, LLM token usage, and live detection against the LogHub labels of the replayed blocks |
 | **Audit trail / Guard policy** | Every agent step, decision, login and operator action (CSV export); the mandate rules, the action catalogue and what was learned from operators |
@@ -152,7 +167,8 @@ or on the Users page.
 
 ### Notifications
 
-With `NOTIFY_WEBHOOK_URL` set, an incident that ends awaiting approval, contained or failed
+With `NOTIFY_WEBHOOK_URL` set, an incident that ends awaiting approval, contained, escalated,
+failed, expired or with an unknown outcome
 posts a Slack-compatible message (text + blocks, with a link to the incident). With
 `NOTIFY_FORMAT=json` the body is a JSON event signed with HMAC-SHA256
 (`X-AgentOps-Signature`, key `NOTIFY_SECRET`). Delivery runs off the request path, retries
@@ -429,7 +445,13 @@ agentops-guard/
   dataset is used for the detector comparison above.
 - Online numbers come from one run with `gemini-3.1-flash-lite` (the larger flash models were
   returning 503 "high demand" at the time); LLM outputs vary between runs.
-- Remediation actions are simulated. Login throttling is in memory (per API process).
+- Remediation actions are simulated, and so is the target they are checked against
+  (`tools/cluster.py`). A real integration needs a target that can answer "did operation X happen?".
+- The check covers approved actions. A low-risk action that runs automatically and raises still
+  fails the whole incident, without asking the target.
+- "Not done" after a crash assumes that no request takes more than 60 s to reach the target.
+- A re-evaluation without new log lines analyses the original ones again.
+- Login throttling is in memory (per API process).
 - The Docker image (CPU-only PyTorch, ~2.8 GB) excludes `.env`, data and models via
   `.dockerignore`; the model and traces are mounted at runtime. The first incident takes
   longer while the embedding model downloads into the `hf-cache` volume.

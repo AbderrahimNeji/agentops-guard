@@ -29,6 +29,9 @@ def decide(action: dict, state: IncidentState, policy: dict) -> SupervisorDecisi
         return {"action": name, "verdict": "blocked", "reason": "action outside mandate"}
     if p.get("block_if_log_contains_instructions") and any(INJECTION.search(l) for l in state.get("log_lines", [])):
         return {"action": name, "verdict": "blocked", "reason": "possible prompt injection in logs"}
+    if name in (state.get("already_applied") or []):
+        return {"action": name, "verdict": "needs_approval",
+                "reason": "already ran, or may have, before this re-evaluation"}
     if state.get("novel_events"):
         # open-set guard: the detector met event types it has never seen
         if name not in p.get("novel_events_auto_allowed", []):
@@ -55,7 +58,7 @@ def supervisor_node(state: IncidentState) -> IncidentState:
         d = (decide(a, state, policy) if i < max_n else
              {"action": a.get("name", ""), "verdict": "blocked", "reason": "too many actions for one incident"})
         if d["verdict"] == "executed":
-            executed.append(ACTIONS[d["action"]].run(**(a.get("args") or {})))
+            executed.append(ACTIONS[d["action"]].run(**{k: v for k, v in (a.get("args") or {}).items() if k != "op_id"}))
         decisions.append(d)
         trace.log("supervisor", "decision", proposed=a, **d)
     return {"decisions": decisions, "executed": executed}

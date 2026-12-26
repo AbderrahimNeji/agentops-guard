@@ -144,8 +144,9 @@ def test_failed_action_is_reported_and_not_retried(console, ran):
     out, ids = run_incident()
     make_action(console, HIGH, RuntimeError("cluster unreachable"))
     done = service.decide_action(ids[HIGH], True, "alice")
-    assert done["status"] == "failed" and "cluster unreachable" in done["result"]
-    assert status(out["id"]) == "failed"
+    # this action has no way to check the target, so nobody can say it did not happen
+    assert done["status"] == "unknown" and "cluster unreachable" in done["result"]
+    assert status(out["id"]) == "needs_check"
     with pytest.raises(service.ApprovalError):
         service.decide_action(ids[HIGH], True, "alice")
 
@@ -166,11 +167,13 @@ def test_approval_cut_short_is_never_replayed(console, ran, sibling_first):
     restart(console)
     if sibling_first:  # resuming the other action must not wake this one up
         service.decide_action(ids[HIGH2], True, "bob")
-    done = service.decide_action(ids[HIGH], False, "bob")
-    assert done["status"] == "failed" and done["decided_by"] == "alice" and "outcome unknown" in done["result"]
+    with pytest.raises(service.ApprovalError, match="running"):  # not offered for a decision again
+        service.decide_action(ids[HIGH], False, "bob")
+    [done] = service.recover_interrupted()
+    assert done["status"] == "unknown" and done["decided_by"] == "alice" and "UNKNOWN" in done["result"]
     if not sibling_first:
         service.decide_action(ids[HIGH2], True, "bob")
-    assert ran == [HIGH2] and status(out["id"]) == "failed"
+    assert ran == [HIGH2] and status(out["id"]) == "needs_check"
 
 
 def test_lost_checkpoint_fails_closed(console, ran):
