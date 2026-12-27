@@ -221,7 +221,7 @@ def approvals() -> list[dict]:
     service.expire_stale()
     with session() as s:
         rows = s.exec(select(ActionRecord, Incident).join(Incident)
-                      .where(ActionRecord.status == "pending").order_by(ActionRecord.created_at)).all()
+                      .where(ActionRecord.status == "pending", Incident.status != "running").order_by(ActionRecord.created_at)).all()
     return [{**a.model_dump(), "incident": {"id": i.id, "diagnosis": i.diagnosis, "sources": i.sources,
                                             "confidence": i.confidence, "degraded": i.degraded,
                                             "created_at": i.created_at}} for a, i in rows]

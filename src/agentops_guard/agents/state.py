@@ -25,6 +25,14 @@ class ApprovalOutcome(TypedDict):
     effect: Literal["done", "not_done", "unknown"] | None  # state of the target (None: rejected)
 
 
+class AutoOutcome(TypedDict):
+    index: int                 # position in proposed_actions / decisions
+    action: str
+    result: str | None
+    error: str | None
+    effect: Literal["done", "not_done", "unknown"]
+
+
 class IncidentState(TypedDict, total=False):
     incident_id: str
     log_lines: list[str]
@@ -47,7 +55,9 @@ class IncidentState(TypedDict, total=False):
     already_applied: list[str]  # in: actions that ran, or may have, before this re-evaluation
     # Supervisor
     decisions: list[SupervisorDecision]
-    executed: list[str]
+    # Actions that ran without a human
+    auto_outcomes: list[AutoOutcome]
+    executed: list[str]       # results of those that took effect
     # Human approval (one task per action, hence the reducer)
     approvals: Annotated[list[ApprovalOutcome], operator.add]
     errors: list[str]

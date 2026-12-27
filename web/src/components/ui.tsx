@@ -91,8 +91,8 @@ const ACTION: Record<ActionStatus, [Tone, React.ElementType, string]> = {
   rejected: ["neutral", XCircle, "Rejected"],
   blocked: ["critical", Ban, "Blocked"],
   running: ["info", Loader2, "Running"],
-  failed: ["critical", XCircle, "Approved, not done"],
-  unknown: ["warning", AlertTriangle, "Approved, outcome unknown"],
+  failed: ["critical", XCircle, "Not done"],
+  unknown: ["warning", AlertTriangle, "Outcome unknown"],
   expired: ["neutral", Clock, "Expired"],
 };
 

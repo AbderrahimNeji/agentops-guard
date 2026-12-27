@@ -23,7 +23,9 @@ class StubGraph:
             {"action": "open_ticket", "verdict": "executed", "reason": "within mandate"},
             {"action": "restart_service", "verdict": "needs_approval", "reason": "high-risk action"},
             {"action": "restart_all", "verdict": "blocked", "reason": "action outside mandate"}],
-            "executed": ["[SIMULATED] open_ticket done"]}}
+            "executed": []}}
+        yield {"execute": {"executed": ["[SIMULATED] open_ticket done"], "auto_outcomes": [
+            {"index": 0, "action": "open_ticket", "result": "[SIMULATED] open_ticket done", "error": None, "effect": "done"}]}}
 
 
 def _fresh_database(tmp_path) -> str:
@@ -67,7 +69,7 @@ def _submit(client):
 def test_incident_is_recorded_with_steps_and_actions(client):
     inc = _submit(client)
     assert inc["status"] == "awaiting_approval"
-    assert [s["node"] for s in inc["steps"]] == ["detector", "diagnostic", "action", "supervisor"]
+    assert [s["node"] for s in inc["steps"]] == ["detector", "diagnostic", "action", "supervisor", "execute"]
     assert {a["name"]: a["status"] for a in inc["actions"]} == {
         "open_ticket": "executed", "restart_service": "pending", "restart_all": "blocked"}
     assert any(e["event"] == "step" for e in inc["audit"])
@@ -206,7 +208,9 @@ def test_incident_without_matching_runbook_is_escalated(tmp_path):
             yield {"diagnostic": {"diagnosis": "NO MATCHING RUNBOOK: ...", "sources": ["disk_full"], "runbook_match": False}}
             yield {"action": {"proposed_actions": [{"name": "open_ticket", "args": {"target": "on-call"}, "justification": ""}]}}
             yield {"supervisor": {"decisions": [{"action": "open_ticket", "verdict": "executed", "reason": "escalation"}],
-                                  "executed": ["[SIMULATED] open_ticket"]}}
+                                  "executed": []}}
+            yield {"execute": {"executed": ["ok"], "auto_outcomes": [
+                {"index": 0, "action": "open_ticket", "result": "ok", "error": None, "effect": "done"}]}}
 
     db.reset_engine(f"sqlite:///{tmp_path / 'esc.db'}")
     inc = service.create_incident(["x"])

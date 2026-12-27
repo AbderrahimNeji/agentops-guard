@@ -167,7 +167,7 @@ export function IncidentDetail({ params }: { params: Promise<{ id: string }> }) 
   );
 }
 
-/** An approval that waited too long is never executed: the incident is analysed again first. */
+/** After an expired approval or an unknown outcome, the incident is analysed again before acting. */
 function Reevaluation({ inc }: { inc: Incident }) {
   const { can } = useAuth();
   const router = useRouter();
@@ -175,7 +175,8 @@ function Reevaluation({ inc }: { inc: Incident }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const statuses = (inc.actions ?? []).map((a) => a.status);
-  const due = statuses.includes("expired") && !statuses.some((s) => s === "pending" || s === "running");
+  const expired = statuses.includes("expired");
+  const due = (expired || statuses.includes("unknown")) && !statuses.some((s) => s === "pending" || s === "running");
   const link = (id: string) => <Link href={`/incidents/${id}`} className="font-mono text-info hover:underline">{id}</Link>;
 
   async function run() {
@@ -191,12 +192,14 @@ function Reevaluation({ inc }: { inc: Incident }) {
     }
   }
 
-  if (inc.reevaluated_as) return <p className="mb-5 text-sm text-muted">Expired, then re-evaluated as incident {link(inc.reevaluated_as)}.</p>;
-  if (inc.reevaluation_of && !due) return <p className="mb-5 text-sm text-muted">Re-evaluation of incident {link(inc.reevaluation_of)}, whose approval expired.</p>;
+  if (inc.reevaluated_as) return <p className="mb-5 text-sm text-muted">Re-evaluated as incident {link(inc.reevaluated_as)}.</p>;
+  if (inc.reevaluation_of && !due) return <p className="mb-5 text-sm text-muted">Re-evaluation of incident {link(inc.reevaluation_of)}.</p>;
   if (!due) return null;
   return (
     <Card className="mb-5 space-y-3 p-5">
-      <div className="text-sm">Nobody decided in time, and the situation may have changed. Re-evaluate the incident before acting.</div>
+      <div className="text-sm">{expired
+        ? "Nobody decided in time, and the situation may have changed. Re-evaluate the incident before acting."
+        : "An action may or may not have happened. Check the target first; to act again, re-evaluate the incident."}</div>
       {can("operator") && (
         <>
           <textarea aria-label="Current log lines" value={logs} onChange={(e) => setLogs(e.target.value)} rows={3}

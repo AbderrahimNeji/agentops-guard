@@ -14,10 +14,10 @@ from agentops_guard.tools import cluster
 class Action:
     name: str
     risk: str  # "low" | "medium" | "high"
-    run: Callable[..., str]    # called with the action's args, plus `op_id` when a human approved it
-    # Did operation `op_id` take effect on the target? Raises if the target cannot answer.
-    # None: the action has no way to check, so an interrupted run stays "unknown".
-    check: Callable[[str], bool] | None = None
+    run: Callable[..., str]    # called with the action's args plus `op_id`
+    # What became of operation `op_id` on the target: "done", "rejected", or None (no trace, which
+    # proves nothing). No check: the outcome of an interrupted run stays "unknown".
+    check: Callable[[str], str | None] | None = None
 
 
 def _sim(name: str) -> Callable[..., str]:

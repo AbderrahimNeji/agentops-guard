@@ -60,11 +60,13 @@ class ActionRecord(SQLModel, table=True):
     verdict: str                            # supervisor: executed | needs_approval | blocked
     reason: str = ""
     status: str = Field(index=True)         # executed | blocked | pending | expired | rejected
-    # Once approved: running, then approved (done) | failed (not done) | unknown
+    # While it runs: running. Then executed or approved (done) | failed (not done) | unknown
     result: str | None = None
     decided_by: str | None = None
     decided_at: float | None = None
     comment: str | None = None
+    # Id the target knows this operation by (agents/execution.py)
+    op_id: str | None = None
     # LangGraph interrupt this action waits on (None: decided without resuming a graph)
     interrupt_id: str | None = None
     # After this time a pending request can no longer be approved (None: no limit)
