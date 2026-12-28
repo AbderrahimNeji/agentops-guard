@@ -29,14 +29,16 @@ async def lifespan(_app):
     service.recover_interrupted()
     stop = threading.Event()
 
-    def expire_loop():
+    def every_30s(job):
         while not stop.wait(30):
             try:
-                service.expire_stale()
-            except Exception:  # approvals also check the expiry themselves
-                log.exception("could not expire stale approvals")
+                job()
+            except Exception:  # tried again at the next turn
+                log.exception("%s failed", job.__name__)
 
-    threading.Thread(target=expire_loop, daemon=True, name="approval-expiry").start()
+    # One thread each: a target slow to answer must not delay the expiry of approvals
+    for job in (service.expire_stale, service.recheck_unknown):
+        threading.Thread(target=every_30s, args=(job,), daemon=True, name=job.__name__).start()
     yield
     stop.set()
 

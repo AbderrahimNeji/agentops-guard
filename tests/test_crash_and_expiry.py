@@ -219,6 +219,74 @@ def test_recovery_works_without_the_checkpoints(console):
     assert done["status"] == "approved" and done["result"].startswith("DONE")
 
 
+def audit(incident_id, event):
+    with db.session() as s:
+        return [e.actor for e in s.exec(db.select(db.AuditEvent).where(
+            db.AuditEvent.incident_id == incident_id, db.AuditEvent.event == event)).all()]
+
+
+@pytest.mark.parametrize("name", [LOW, HIGH])
+@pytest.mark.parametrize("record, expected", [(cluster.apply, "done"), (cluster.reject, "failed")])
+def test_unknown_is_rechecked_without_an_operator(console, name, record, expected):
+    attempts = crash(console, name, TimeoutError("no answer"))
+    propose(console, name)
+    out, ids = run_incident()
+    if name == HIGH:
+        service.decide_action(ids[HIGH], True, "alice")
+    # still no trace: it stays unknown, and the audit trail is not filled with empty checks
+    assert service.recheck_unknown() == [] and status(out["id"]) == "needs_check"
+    assert audit(out["id"], "action_checked") == []
+    record(out["actions"][0]["op_id"], name, {})  # the target records it later
+    [done] = service.recheck_unknown()
+    if expected == "done":
+        expected = "approved" if name == HIGH else "executed"
+    assert done["status"] == expected and status(out["id"]) == ("failed" if expected == "failed" else "resolved")
+    assert audit(out["id"], "action_checked") == ["system"]
+    assert len(attempts) == 1 and service.recheck_unknown() == []  # nothing was run again
+
+
+def test_recheck_skips_actions_without_an_id_and_keeps_an_operators_answer(console):
+    crash(console, HIGH, TimeoutError("no answer"))
+    propose(console, HIGH)
+    out, ids = run_incident()
+    service.decide_action(ids[HIGH], True, "alice")
+    op_id = out["actions"][0]["op_id"]
+    cluster.apply(op_id, HIGH, {})
+    edit(ids[HIGH], op_id=None)
+    assert service.recheck_unknown() == [] and status(out["id"]) == "needs_check"
+    edit(ids[HIGH], op_id=op_id)
+    act = registry.ACTIONS[HIGH]
+
+    def operator_is_faster(asked):
+        console.setitem(registry.ACTIONS, HIGH, act)
+        service.check_action(ids[HIGH], "bob")  # would deadlock if the lock were held here
+        return act.check(asked)
+    console.setitem(registry.ACTIONS, HIGH, registry.Action(HIGH, "high", act.run, operator_is_faster))
+    assert service.recheck_unknown() == []
+    assert audit(out["id"], "action_checked") == ["operator:bob"] and status(out["id"]) == "resolved"
+
+
+def test_the_api_rechecks_in_the_background(console):
+    import threading
+    from agentops_guard.api import main
+    called = {n: threading.Event() for n in ("expire_stale", "recheck_unknown")}
+    for n, event in called.items():
+        def job(event=event):
+            event.set()
+            raise RuntimeError("one failure does not stop the loop")
+        console.setattr(service, n, job)
+
+    class Fast(threading.Event):
+        def wait(self, timeout=None):
+            return super().wait(0.01 if timeout == 30 else timeout)
+    console.setattr(main, "threading", type("T", (), {"Event": Fast, "Thread": threading.Thread}))
+    with TestClient(main.app):
+        for event in called.values():
+            assert event.wait(5)
+            event.clear()
+            assert event.wait(5)
+
+
 def test_target_that_cannot_answer_means_unknown_then_can_be_checked_again(console):
     propose(console, HIGH)
     out, ids = run_incident()

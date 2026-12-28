@@ -403,10 +403,31 @@ def check_action(action_id: int, operator: str) -> dict:
             raise LookupError(action_id)
         if a.status != "unknown":
             raise ApprovalError(f"action is '{a.status}', only an unknown outcome can be checked")
-        effect = check_effect(a.name, a.op_id)
-        a.status, a.result = _outcome_status(
-            a, {"error": "checked again by " + operator, "effect": effect, "result": None})
-        return _save(s, a, f"operator:{operator}", "action_checked", result=a.result)
+        return _checked(s, a, check_effect(a.name, a.op_id), operator, f"operator:{operator}")
+
+
+def _checked(s, a: ActionRecord, effect: str, by: str, actor: str) -> dict:
+    a.status, a.result = _outcome_status(a, {"error": "checked again by " + by, "effect": effect, "result": None})
+    return _save(s, a, actor, "action_checked", result=a.result)
+
+
+def recheck_unknown() -> list[dict]:
+    """Ask the target again about every unknown outcome: it may have recorded the operation since.
+    Read-only: runs nothing. Returns the actions it settled; the others stay unknown, unaudited."""
+    from agentops_guard.agents.execution import check_effect
+    with session() as s:
+        waiting = s.exec(select(ActionRecord.id, ActionRecord.name, ActionRecord.op_id).where(
+            ActionRecord.status == "unknown", ActionRecord.op_id.is_not(None))).all()
+    settled = []
+    for action_id, name, op_id in waiting:
+        effect = check_effect(name, op_id)  # without the lock: a slow target must not block decisions
+        if effect == "unknown":
+            continue
+        with _decision_lock, session() as s:
+            a = s.get(ActionRecord, action_id)
+            if a is not None and a.status == "unknown":  # an operator may have settled it meanwhile
+                settled.append(_checked(s, a, effect, "the console", "system"))
+    return settled
 
 
 # ---------------------------------------------------------------- expiry and re-evaluation

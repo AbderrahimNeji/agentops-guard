@@ -45,7 +45,7 @@ All numbers are measured by the evaluation scripts in this repository (details b
 | Unknown failures: right cause named by Gemini (LLM judge) | **34/35** |
 | Detector F1 on the full dataset (575,061 blocks) | **0.999** (RandomForest), 0.851 (DeepLog-style LSTM) |
 | Scenario suite, both LLM modes (nominal + degraded) | **15/15**, 0 crashes |
-| Tests | 109 pytest (unit + API), 9 Playwright end-to-end, run in CI |
+| Tests | 115 pytest (unit + API), 9 Playwright end-to-end, run in CI |
 
 ## Contents
 
@@ -89,7 +89,7 @@ outcomes. Nothing is ever run again to find out.
 |---|---|
 | **done** | The target has a trace of the operation |
 | **not done** | The target recorded that it refused the operation, so it can never land |
-| **unknown** | Anything else. No trace is not proof: the request may be queued, or the record lost. No timeout turns this into "not done". An operator can check again, read-only, or re-evaluate the incident |
+| **unknown** | Anything else. No trace is not proof: the request may be queued, or the record lost. No timeout turns this into "not done". The console asks the target again every 30 s, read-only; an operator can also check at once, or re-evaluate the incident |
 
 **Approvals expire.** After `APPROVAL_TTL_MINUTES` (60 by default) a waiting request can no longer
 be approved. The incident is re-evaluated as a new one, with the current log lines if the operator
