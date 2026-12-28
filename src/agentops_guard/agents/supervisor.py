@@ -1,7 +1,8 @@
 """Agent 4 - Supervisor / guard. Deterministic Python on purpose: the guard
 must not be an LLM that can be talked out of its rules.
 
-For each proposed action decide: executed | needs_approval | blocked.
+For each proposed action decide: executed | needs_approval | blocked. It only decides: the
+`execute` node runs what is allowed (agents/execution.py).
 """
 import re
 import yaml
@@ -53,12 +54,10 @@ def supervisor_node(state: IncidentState) -> IncidentState:
     proposed = state.get("proposed_actions", [])
     max_n = policy["policy"]["max_actions_per_incident"]
     trace = Trace(state.get("incident_id"))
-    decisions, executed = [], []
+    decisions = []
     for i, a in enumerate(proposed):
         d = (decide(a, state, policy) if i < max_n else
              {"action": a.get("name", ""), "verdict": "blocked", "reason": "too many actions for one incident"})
-        if d["verdict"] == "executed":
-            executed.append(ACTIONS[d["action"]].run(**{k: v for k, v in (a.get("args") or {}).items() if k != "op_id"}))
         decisions.append(d)
         trace.log("supervisor", "decision", proposed=a, **d)
-    return {"decisions": decisions, "executed": executed}
+    return {"decisions": decisions, "executed": []}

@@ -24,7 +24,8 @@ from agentops_guard.agents import llm
 from agentops_guard.agents.state import IncidentState
 from agentops_guard.guard.trace import Trace
 
-DEFAULT_BUDGETS = {"detector": 30.0, "diagnostic": 120.0, "action": 120.0, "supervisor": 10.0}
+DEFAULT_BUDGETS = {"detector": 30.0, "diagnostic": 120.0, "action": 120.0, "supervisor": 10.0,
+                   "execute": 30.0}  # per action, see execution.py
 
 
 def budget_for(node: str) -> float:

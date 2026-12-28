@@ -20,7 +20,8 @@ def action_stats() -> list[dict]:
     """Human decisions per (runbook, action)."""
     with session() as s:
         rows = s.exec(select(ActionRecord, Incident).join(Incident)
-                      .where(ActionRecord.status.in_(["approved", "failed", "unknown", "rejected"]))).all()
+                      .where(ActionRecord.verdict != "executed",  # nobody decided on those
+                             ActionRecord.status.in_(["approved", "failed", "unknown", "rejected"]))).all()
     stats: dict[tuple[str, str], dict] = {}
     for a, i in rows:
         key = (i.sources[0] if i.sources else "unknown", a.name)

@@ -45,7 +45,7 @@ All numbers are measured by the evaluation scripts in this repository (details b
 | Unknown failures: right cause named by Gemini (LLM judge) | **34/35** |
 | Detector F1 on the full dataset (575,061 blocks) | **0.999** (RandomForest), 0.851 (DeepLog-style LSTM) |
 | Scenario suite, both LLM modes (nominal + degraded) | **15/15**, 0 crashes |
-| Tests | 91 pytest (unit + API), 9 Playwright end-to-end, run in CI |
+| Tests | 115 pytest (unit + API), 9 Playwright end-to-end, run in CI |
 
 ## Contents
 
@@ -79,16 +79,17 @@ own LangGraph `interrupt()`, saved by a durable checkpointer (SQLite, or Postgre
 API restart. The `/incident` endpoint, the MCP server and the
 evaluation run without a checkpointer: they stop after the supervisor and report `needs_approval`.
 
-**After a crash, the target is asked.** An approved action runs at most once, but that alone does
-not say whether it happened: it may have done its work and crashed before recording it. Each
-operation has an id the target remembers, so when a run raises or the API dies midway, the console
-looks for that id and reports one of three outcomes. Nothing is ever run again to find out.
+**After a crash, the target is asked.** An action, automatic or approved, runs at most once, but
+that alone does not say whether it happened: it may have done its work and crashed before recording
+it. So each action is saved as `running` before it starts, under an id the target remembers. When a
+run raises, hangs or the API dies midway, the console looks for that id and reports one of three
+outcomes. Nothing is ever run again to find out.
 
 | Outcome | Meaning |
 |---|---|
 | **done** | The target has a trace of the operation |
-| **not done** | The target has no trace of it, and after a crash or a timeout at least 60 s have passed |
-| **unknown** | The target cannot answer, or it is too early to rule out a request still on its way. An operator can check again, read-only |
+| **not done** | The target recorded that it refused the operation, so it can never land |
+| **unknown** | Anything else. No trace is not proof: the request may be queued, or the record lost. No timeout turns this into "not done". The console asks the target again every 30 s, read-only; an operator can also check at once, or re-evaluate the incident |
 
 **Approvals expire.** After `APPROVAL_TTL_MINUTES` (60 by default) a waiting request can no longer
 be approved. The incident is re-evaluated as a new one, with the current log lines if the operator
@@ -195,8 +196,8 @@ flowchart LR
   marked *degraded* and nothing runs automatically.
 - **A time budget per agent**: each LLM call has a 30 s timeout and 2 retries, and each agent
   node also runs under a wall-clock budget (`agents/budget.py`; defaults: detector 30 s,
-  diagnostic and action 120 s, supervisor 10 s; override with `AGENT_BUDGET_<NODE>`, 0 turns
-  it off). An agent that hangs anywhere, not only in the LLM call (model loading, retrieval),
+  diagnostic and action 120 s, supervisor 10 s, and 30 s per action that runs; override with
+  `AGENT_BUDGET_<NODE>`, 0 turns it off). An agent that hangs anywhere, not only in the LLM call (model loading, retrieval),
   no longer stalls the graph: the incident goes on with a safe fallback, is marked degraded,
   and every action waits for a human. A detector timeout counts as an anomaly so a human sees
   the block. Python cannot kill a thread, so the hung call keeps running in the background and
@@ -447,9 +448,8 @@ agentops-guard/
   returning 503 "high demand" at the time); LLM outputs vary between runs.
 - Remediation actions are simulated, and so is the target they are checked against
   (`tools/cluster.py`). A real integration needs a target that can answer "did operation X happen?".
-- The check covers approved actions. A low-risk action that runs automatically and raises still
-  fails the whole incident, without asking the target.
-- "Not done" after a crash assumes that no request takes more than 60 s to reach the target.
+- An operation that never reached the target stays "unknown" until a human settles it: a target
+  that only records what it received cannot prove a negative.
 - A re-evaluation without new log lines analyses the original ones again.
 - Login throttling is in memory (per API process).
 - The Docker image (CPU-only PyTorch, ~2.8 GB) excludes `.env`, data and models via

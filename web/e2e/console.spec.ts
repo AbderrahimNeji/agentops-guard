@@ -159,7 +159,7 @@ test("an unknown outcome is shown as unknown and can be checked on the target", 
   await page.goto("/incidents");
   const href = await page.locator("tbody a").first().getAttribute("href");
   await page.goto(href!);
-  await expect(page.getByText("Approved, outcome unknown")).toBeVisible();
+  await expect(page.getByText("Outcome unknown")).toBeVisible();
   await page.getByRole("button", { name: "Check the target" }).click();
   await expect(page.getByText(/Still unknown/)).toBeVisible();
 });
